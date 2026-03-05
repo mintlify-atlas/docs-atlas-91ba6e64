@@ -1,0 +1,197 @@
+---
+title: Setup & Installation
+description: Get the Next.js web app running locally in minutes
+icon: rocket
+---
+
+The web app is a modern Next.js 16 application using the App Router, Bun runtime, and shadcn/ui components.
+
+## Prerequisites
+
+You'll need the following installed:
+
+- **Bun** (latest version) - [Install Bun](https://bun.sh)
+- **Node.js** 20+ (for compatibility with some tools)
+- A code editor (VS Code recommended)
+
+## Quick Start
+
+<Steps>
+  <Step title="Navigate to the web directory">
+    ```bash
+    cd web
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    bun install
+    ```
+    
+    This installs all dependencies using Bun's fast package manager.
+  </Step>
+
+  <Step title="Start the development server">
+    ```bash
+    bun dev
+    ```
+    
+    The app will be available at [http://localhost:3000](http://localhost:3000)
+  </Step>
+</Steps>
+
+## Available Scripts
+
+Run these from the `web/` directory:
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| **Development** | `bun dev` | Start dev server with hot reload |
+| **Build** | `bun build` | Create production build |
+| **Start** | `bun start` | Run production server |
+| **Lint** | `bun lint` | Run oxlint for code quality |
+| **Format** | `bun format` | Format code with oxfmt |
+
+## Tech Stack
+
+The web app uses a modern, curated stack:
+
+<CardGroup cols={2}>
+  <Card title="Framework" icon="react">
+    **Next.js 16** with App Router
+    
+    React 19 Server Components
+  </Card>
+  
+  <Card title="Runtime" icon="rocket">
+    **Bun** for fast installs and execution
+    
+    Native APIs preferred over Node.js
+  </Card>
+  
+  <Card title="UI Components" icon="palette">
+    **shadcn/ui** (Base UI primitives)
+    
+    Tailwind CSS for styling
+  </Card>
+  
+  <Card title="Code Quality" icon="sparkles">
+    **oxlint/oxfmt** for linting and formatting
+    
+    TypeScript strict mode
+  </Card>
+</CardGroup>
+
+## Project Configuration
+
+### TypeScript Configuration
+
+The project uses strict TypeScript with path aliases:
+
+```json web/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": true,
+    "paths": {
+      "@/*": ["./*"]
+    }
+  }
+}
+```
+
+<Note>
+  The `@/` alias maps to the web root, so `@/components/ui/button` resolves to `web/components/ui/button.tsx`
+</Note>
+
+### Next.js Configuration
+
+Minimal configuration for flexibility:
+
+```typescript web/next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+};
+
+export default nextConfig;
+```
+
+### shadcn/ui Configuration
+
+Component library setup:
+
+```json web/components.json
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-vega",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "css": "app/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "hugeicons",
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/components/lib/utils",
+    "ui": "@/components/ui"
+  }
+}
+```
+
+## Environment Setup
+
+<Tip>
+  The web app doesn't require environment variables for basic operation. Add a `.env.local` file if you need to configure external services.
+</Tip>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Port 3000 already in use">
+    Kill the process using port 3000 or use a different port:
+    
+    ```bash
+    PORT=3001 bun dev
+    ```
+  </Accordion>
+  
+  <Accordion title="Dependencies won't install">
+    Clear the Bun cache and try again:
+    
+    ```bash
+    rm -rf node_modules bun.lock
+    bun install
+    ```
+  </Accordion>
+  
+  <Accordion title="Type errors in editor">
+    Restart your TypeScript server:
+    
+    - VS Code: `Cmd+Shift+P` → "TypeScript: Restart TS Server"
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Project Structure" icon="folder-tree" href="/web/structure">
+    Learn the directory conventions
+  </Card>
+  
+  <Card title="Components" icon="cube" href="/web/components">
+    Explore the component library
+  </Card>
+  
+  <Card title="Features" icon="layer-group" href="/web/features">
+    Understand feature-based architecture
+  </Card>
+  
+  <Card title="Linting" icon="check" href="/web/linting">
+    Configure oxlint and oxfmt
+  </Card>
+</CardGroup>

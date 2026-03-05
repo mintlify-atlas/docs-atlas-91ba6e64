@@ -1,0 +1,315 @@
+---
+title: Architecture Overview
+description: How the toolkit organizes agents, skills, and application code
+---
+
+The GitHub Copilot Agent Toolkit is built around three core components that work together to accelerate development: **Agents** for structured workflows, **Skills** for domain-specific guidance, and a **Demo App** that showcases best practices.
+
+## Design Principles
+
+The toolkit is designed with these goals:
+
+1. **Small, Reviewable Changes**: Agents and skills guide Copilot to make minimal, focused edits
+2. **Consistent Patterns**: Reusable conventions across components, features, and state management
+3. **Spec-Driven Development**: Multi-phase planning before implementation
+4. **Decoupled Architecture**: Clear separation between UI primitives, compositions, and domain logic
+
+## Three Main Components
+
+### 1. Agents (Planning & Workflow)
+
+Agents are multi-phase workflows stored in `.github/agents/`. They guide GitHub Copilot through structured feature development:
+
+```bash
+.github/agents/
+├── requirements.agent.md  # Phase 1: Gather and document requirements
+├── plan.agent.md          # Phase 2: Create technical design
+└── task.agent.md          # Phase 3: Break down into tasks
+```
+
+**How it works:**
+
+<Steps>
+  <Step title="Requirements Phase">
+    The Requirements Agent clarifies the feature, captures user stories, defines acceptance criteria (using EARS syntax), and identifies constraints. It produces a requirements document under `specs/features/{NNN}-{feature-name}/requirements.md`.
+  </Step>
+
+  <Step title="Plan Phase">
+    The Plan Agent converts approved requirements into technical design decisions: component structure, state management approach, API contracts, and integration points.
+  </Step>
+
+  <Step title="Task Phase">
+    The Task Agent breaks the approved design into an ordered, implementation-ready task list with file paths and verification steps.
+  </Step>
+</Steps>
+
+<Note>
+Each agent is **phase-scoped**: it only produces its own artifact and never jumps ahead to implementation. This prevents rework and ensures stakeholder alignment at each stage.
+</Note>
+
+### 2. Skills (Domain Expertise)
+
+Skills are reusable knowledge modules stored in `.github/skills/`. They provide best practices for specific technologies and patterns:
+
+```bash
+.github/skills/
+├── react-best-practices/      # React composition patterns
+├── next-best-practices/       # Next.js App Router conventions
+├── ui-components/             # shadcn/ui and Tailwind guidance
+├── vercel-composition-patterns/  # Component composition strategies
+├── zustand/                   # State management patterns
+└── web-project-conventions/   # File structure and naming
+```
+
+**Example: Zustand Skill**
+
+The Zustand skill enforces the **decoupled actions pattern**:
+
+```typescript
+// ✅ Correct: State in store, actions as plain functions
+import { create } from 'zustand';
+
+interface ProjectState {
+  projects: Project[];
+  selectedId: string | null;
+}
+
+const store = create<ProjectState>(() => ({
+  projects: [],
+  selectedId: null,
+}));
+
+// Actions are plain functions, not in the store
+export const selectProject = (id: string) => {
+  store.setState({ selectedId: id });
+};
+
+export const useProjects = () => store(state => state.projects);
+```
+
+This pattern keeps components from re-rendering when actions change and makes testing easier.
+
+### 3. Demo App (Reference Implementation)
+
+The `web/` directory contains a working Next.js application that demonstrates toolkit patterns:
+
+```bash
+web/
+├── app/                 # Next.js App Router (routes only)
+│   ├── layout.tsx      # Root layout with providers
+│   ├── page.tsx        # Routes render feature components
+│   └── globals.css     # Global styles and CSS variables
+├── components/
+│   ├── ui/             # Primitives (Button, Card, Heading)
+│   ├── blocks/         # Compositions (ThemeProvider, ThemeToggle)
+│   └── lib/            # Utilities (cn helper, etc.)
+├── features/
+│   ├── home/           # Home feature (HomePage component)
+│   └── shared/         # Cross-feature code (API clients, auth)
+└── public/             # Static assets
+```
+
+**Dependency Direction:**
+
+```
+Features → Components (UI, Blocks) → Shared
+         → Stores (Zustand)
+         
+✅ Features import from components and shared
+✅ Blocks compose UI primitives
+❌ Components never import from features
+❌ Features don't cross-import (use shared instead)
+```
+
+## Tech Stack Decisions
+
+<AccordionGroup>
+  <Accordion title="Why Bun?">
+    **Bun** serves as both runtime and package manager:
+    - Faster installs than npm/yarn/pnpm
+    - Native TypeScript execution
+    - Built-in bundler and test runner
+    - Drop-in Node.js replacement
+
+    All scripts in `package.json` use `bun` commands:
+    ```json
+    {
+      "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "lint": "oxlint",
+        "format": "oxfmt"
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Why Next.js App Router?">
+    The **App Router** provides:
+    - Server Components by default (better performance)
+    - Streaming and Suspense built-in
+    - Simplified data fetching
+    - File-based routing with layouts
+
+    Route modules stay thin by rendering feature components:
+    ```tsx app/page.tsx
+    import { HomePage } from "@/features/home/home-page";
+
+    export default function Home() {
+      return <HomePage />;
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Why shadcn/ui?">
+    **shadcn/ui** is not a package dependency—it's a collection of copy-paste components:
+    - Built on Base UI primitives (accessible by default)
+    - Full TypeScript support
+    - Tailwind-based styling
+    - Customizable (you own the code)
+
+    Components live in `web/components/ui/` and use class-variance-authority (CVA) for variants:
+    ```tsx
+    const buttonVariants = cva(
+      "inline-flex items-center justify-center...",
+      {
+        variants: {
+          variant: {
+            default: "bg-primary text-primary-foreground",
+            outline: "border-border bg-background",
+            ghost: "hover:bg-muted",
+          },
+          size: {
+            default: "h-9 px-2.5",
+            sm: "h-8 px-2.5",
+            lg: "h-10 px-3",
+          },
+        },
+      }
+    );
+    ```
+  </Accordion>
+
+  <Accordion title="Why Zustand with Decoupled Actions?">
+    **Zustand** with the decoupled actions pattern provides:
+    - No hook for actions (avoids re-renders)
+    - Plain functions (easy to test)
+    - Tree-shakeable (unused actions removed from bundle)
+    - TypeScript-first
+
+    This pattern is enforced by the Zustand skill:
+    ```typescript
+    // Store: state only
+    const store = create<State>(() => ({ count: 0 }));
+
+    // Actions: plain functions outside the store
+    export const increment = () => {
+      store.setState(s => ({ count: s.count + 1 }));
+    };
+
+    // Selectors: atomic, granular
+    export const useCount = () => store(s => s.count);
+    ```
+  </Accordion>
+
+  <Accordion title="Why oxlint/oxfmt?">
+    **oxlint** and **oxfmt** replace ESLint and Prettier:
+    - Written in Rust (10-100x faster)
+    - Zero config needed
+    - Compatible with existing rules
+    - Bun-native execution
+
+    Run from the repo root:
+    ```bash
+    bun run lint    # oxlint for linting
+    bun run format  # oxfmt for formatting
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## How the Pieces Fit Together
+
+Here's a typical workflow using all three components:
+
+<Steps>
+  <Step title="Run the Requirements Agent">
+    Define what to build:
+    ```bash
+    @requirements Create a user dashboard with profile stats
+    ```
+
+    The agent researches existing patterns (using skills), clarifies goals with you, and produces `specs/features/001-user-dashboard/requirements.md`.
+  </Step>
+
+  <Step title="Run the Plan Agent">
+    Create the technical design:
+    ```bash
+    @plan specs/features/001-user-dashboard/requirements.md
+    ```
+
+    The agent consults skills (React, Next.js, Zustand) to design:
+    - Component hierarchy (`features/dashboard/`)
+    - State management approach (Zustand store)
+    - UI components (reuse existing shadcn/ui primitives)
+  </Step>
+
+  <Step title="Run the Task Agent">
+    Generate implementation tasks:
+    ```bash
+    @task specs/features/001-user-dashboard/plan.md
+    ```
+
+    The agent produces an ordered task list with file paths and verification steps.
+  </Step>
+
+  <Step title="Implement with Copilot">
+    As you work through tasks, Copilot uses skills to:
+    - Create components following `web-project-conventions`
+    - Build UI with `ui-components` guidance
+    - Manage state using `zustand` patterns
+    - Apply `react-best-practices` and `next-best-practices`
+  </Step>
+</Steps>
+
+<Note>
+Skills are **always available** to Copilot during implementation. Agents reference skills during planning, and Copilot applies them during coding.
+</Note>
+
+## Quality Standards
+
+The toolkit enforces quality through both automation and guidance:
+
+**Automated Checks:**
+- Type checking: `tsc --noEmit`
+- Linting: `bun run lint` (oxlint)
+- Formatting: `bun run format` (oxfmt)
+
+**Guidance from AGENTS.md:**
+
+```markdown
+## Golden Rules
+- Make small, correct, reviewable changes
+- Keep diffs minimal; don't refactor unrelated code
+- Prefer existing repo patterns over general best practices
+- Don't add dependencies unless clearly necessary
+- Use Bun-native APIs where possible
+```
+
+All agents and skills reinforce these rules to keep changes focused and consistent.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Build Your First Feature" icon="hammer" href="/agents/workflow">
+    Use the 3-phase agent workflow to create a new feature
+  </Card>
+  <Card title="Work with UI Components" icon="grid" href="/skills/ui-components">
+    Learn shadcn/ui conventions and component placement rules
+  </Card>
+  <Card title="Manage State" icon="database" href="/web/state-management">
+    Master the Zustand decoupled actions pattern
+  </Card>
+  <Card title="Explore Skills" icon="book" href="/skills/overview">
+    Browse all available skills for React, Next.js, and more
+  </Card>
+</CardGroup>

@@ -1,0 +1,600 @@
+---
+title: Next.js Best Practices
+description: File conventions, RSC boundaries, async patterns, and Next.js-specific optimizations
+---
+
+The Next.js Best Practices skill provides comprehensive guidance for building applications with Next.js App Router, covering file conventions, React Server Components, data fetching patterns, and framework-specific optimizations.
+
+## Overview
+
+This skill covers:
+
+- **File Conventions** - Project structure and special files
+- **RSC Boundaries** - Server/client component patterns
+- **Data Patterns** - Server Components vs Server Actions vs Route Handlers
+- **Async APIs** - Next.js 15+ breaking changes
+- **Metadata & Images** - SEO and asset optimization
+- **Error Handling** - Error boundaries and redirects
+
+<Warning>
+  This skill includes Next.js 15+ specific guidance. Check version-specific sections for compatibility.
+</Warning>
+
+## File Conventions
+
+### Special Files
+
+Next.js App Router uses file-based routing with special conventions:
+
+| File | Purpose |
+|------|--------|
+| `page.tsx` | UI for a route segment |
+| `layout.tsx` | Shared UI for segment and children |
+| `loading.tsx` | Loading UI (Suspense boundary) |
+| `error.tsx` | Error UI (Error boundary) |
+| `not-found.tsx` | 404 UI |
+| `route.ts` | API endpoint |
+| `template.tsx` | Like layout but re-renders |
+| `default.tsx` | Fallback for parallel routes |
+
+### Route Segments
+
+<Tabs>
+  <Tab title="Static">
+    ```
+    app/blog/page.tsx → /blog
+    ```
+    Standard static route segment.
+  </Tab>
+  
+  <Tab title="Dynamic">
+    ```
+    app/blog/[slug]/page.tsx → /blog/:slug
+    ```
+    Dynamic segment captures route parameter.
+  </Tab>
+  
+  <Tab title="Catch-all">
+    ```
+    app/docs/[...slug]/page.tsx → /docs/a/b/c
+    ```
+    Matches multiple segments.
+  </Tab>
+  
+  <Tab title="Optional Catch-all">
+    ```
+    app/shop/[[...slug]]/page.tsx → / or /shop/a/b
+    ```
+    Matches root and multiple segments.
+  </Tab>
+  
+  <Tab title="Route Group">
+    ```
+    app/(marketing)/about/page.tsx → /about
+    ```
+    Organizes routes without affecting URL.
+  </Tab>
+</Tabs>
+
+### Parallel & Intercepting Routes
+
+<CodeGroup>
+```tsx Parallel Routes
+// app/layout.tsx
+export default function Layout({
+  children,
+  analytics,
+  sidebar
+}: {
+  children: React.ReactNode
+  analytics: React.ReactNode
+  sidebar: React.ReactNode
+}) {
+  return (
+    <>
+      {children}
+      {analytics}
+      {sidebar}
+    </>
+  )
+}
+
+// app/@analytics/page.tsx
+// app/@sidebar/page.tsx
+```
+
+```tsx Intercepting Routes
+// app/feed/page.tsx
+// app/@modal/(.)photo/[id]/page.tsx  ← Intercepts from /feed
+// app/photo/[id]/page.tsx            ← Direct navigation
+
+// Conventions:
+// (.)   - same level
+// (..)  - one level up
+// (...) - from root
+```
+</CodeGroup>
+
+## Data Fetching Patterns
+
+### Decision Tree
+
+```
+Need to fetch data?
+├── From Server Component?
+│   └── Use: Fetch directly (no API needed)
+│
+├── From Client Component?
+│   ├── Mutation (POST/PUT/DELETE)?
+│   │   └── Use: Server Action
+│   └── Read (GET)?
+│       └── Use: Route Handler OR pass from Server Component
+│
+├── External API access (webhooks)?
+│   └── Use: Route Handler
+│
+└── REST API for mobile/external?
+    └── Use: Route Handler
+```
+
+### Pattern 1: Server Components (Preferred)
+
+<CodeGroup>
+```tsx Direct Database Access
+// app/users/page.tsx
+async function UsersPage() {
+  // Direct database access - no API round-trip
+  const users = await db.user.findMany()
+
+  return (
+    <ul>
+      {users.map(user => (
+        <li key={user.id}>{user.name}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+```tsx External API
+// app/posts/page.tsx
+async function PostsPage() {
+  const posts = await fetch('https://api.example.com/posts')
+    .then(r => r.json())
+
+  return <PostList posts={posts} />
+}
+```
+</CodeGroup>
+
+**Benefits:**
+- No API to maintain
+- No client-server waterfall
+- Secrets stay on server
+- Direct database access
+
+### Pattern 2: Server Actions (Mutations)
+
+<CodeGroup>
+```typescript app/actions.ts
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+
+const createPostSchema = z.object({
+  title: z.string().min(1).max(100),
+  content: z.string().min(1)
+})
+
+export async function createPost(formData: FormData) {
+  // 1. Validate input
+  const validated = createPostSchema.parse({
+    title: formData.get('title'),
+    content: formData.get('content')
+  })
+
+  // 2. Authenticate
+  const session = await auth()
+  if (!session) {
+    throw new Error('Unauthorized')
+  }
+
+  // 3. Perform mutation
+  await db.post.create({
+    data: {
+      ...validated,
+      authorId: session.user.id
+    }
+  })
+
+  // 4. Revalidate
+  revalidatePath('/posts')
+}
+```
+
+```tsx app/posts/new/page.tsx
+import { createPost } from '@/app/actions'
+
+export default function NewPost() {
+  return (
+    <form action={createPost}>
+      <input name="title" required />
+      <textarea name="content" required />
+      <button type="submit">Create</button>
+    </form>
+  )
+}
+```
+</CodeGroup>
+
+**Benefits:**
+- End-to-end type safety
+- Progressive enhancement (works without JS)
+- Automatic request handling
+- Integrated with React transitions
+
+**Constraints:**
+- POST only (no GET caching semantics)
+- Internal use only (no external access)
+- Cannot return non-serializable data
+
+### Pattern 3: Route Handlers (APIs)
+
+<CodeGroup>
+```typescript app/api/posts/route.ts
+import { NextRequest, NextResponse } from 'next/server'
+
+// GET is cacheable
+export async function GET(request: NextRequest) {
+  const posts = await db.post.findMany()
+  return NextResponse.json(posts)
+}
+
+// POST for mutations
+export async function POST(request: NextRequest) {
+  const body = await request.json()
+  const post = await db.post.create({ data: body })
+  return NextResponse.json(post, { status: 201 })
+}
+```
+
+```typescript Dynamic Routes
+// app/api/posts/[id]/route.ts
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params
+  const post = await db.post.findUnique({ where: { id } })
+  
+  if (!post) {
+    return NextResponse.json(
+      { error: 'Not found' },
+      { status: 404 }
+    )
+  }
+  
+  return NextResponse.json(post)
+}
+```
+</CodeGroup>
+
+**When to use:**
+- External API access (mobile apps, third parties)
+- Webhooks from external services
+- GET endpoints that need HTTP caching
+- OpenAPI/Swagger documentation needed
+
+**When NOT to use:**
+- Internal data fetching (use Server Components)
+- Mutations from your UI (use Server Actions)
+
+## RSC Boundaries
+
+### Invalid Patterns
+
+<CodeGroup>
+```tsx ❌ Async Client Component
+'use client'
+
+// This will error - client components cannot be async
+export default async function ClientComponent() {
+  const data = await fetchData()
+  return <div>{data}</div>
+}
+```
+
+```tsx ✅ Pass Data from Server
+// Server Component
+async function Page() {
+  const data = await fetchData()
+  return <ClientComponent initialData={data} />
+}
+
+// Client Component
+'use client'
+function ClientComponent({ initialData }: Props) {
+  const [data, setData] = useState(initialData)
+  return <div>{data}</div>
+}
+```
+</CodeGroup>
+
+### Non-Serializable Props
+
+<CodeGroup>
+```tsx ❌ Cannot Pass Functions
+// Server Component
+function ServerComponent() {
+  const handleClick = () => console.log('clicked')
+  return <ClientComponent onClick={handleClick} />
+  // Error: Functions are not serializable
+}
+```
+
+```tsx ✅ Define in Client Component
+// Server Component
+function ServerComponent() {
+  return <ClientComponent data={data} />
+}
+
+// Client Component
+'use client'
+function ClientComponent({ data }: Props) {
+  const handleClick = () => console.log('clicked', data)
+  return <button onClick={handleClick}>Click</button>
+}
+```
+</CodeGroup>
+
+## Async APIs (Next.js 15+)
+
+Next.js 15 made several APIs async for performance reasons.
+
+<Tabs>
+  <Tab title="params">
+    ```tsx Before (Next.js 14)
+    export default function Page({ params }: Props) {
+      const { id } = params
+      return <div>{id}</div>
+    }
+    ```
+    
+    ```tsx After (Next.js 15+)
+    export default async function Page({ params }: Props) {
+      const { id } = await params
+      return <div>{id}</div>
+    }
+    ```
+  </Tab>
+  
+  <Tab title="searchParams">
+    ```tsx Before (Next.js 14)
+    export default function Page({ searchParams }: Props) {
+      const { query } = searchParams
+      return <div>{query}</div>
+    }
+    ```
+    
+    ```tsx After (Next.js 15+)
+    export default async function Page({ searchParams }: Props) {
+      const { query } = await searchParams
+      return <div>{query}</div>
+    }
+    ```
+  </Tab>
+  
+  <Tab title="cookies() & headers()">
+    ```tsx Before (Next.js 14)
+    import { cookies, headers } from 'next/headers'
+    
+    export default function Component() {
+      const cookieStore = cookies()
+      const headersList = headers()
+    }
+    ```
+    
+    ```tsx After (Next.js 15+)
+    import { cookies, headers } from 'next/headers'
+    
+    export default async function Component() {
+      const cookieStore = await cookies()
+      const headersList = await headers()
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Run `npx @next/codemod@latest upgrade` to automatically migrate async APIs.
+</Note>
+
+## Image & Font Optimization
+
+### next/image
+
+<CodeGroup>
+```tsx ❌ Native img Tag
+<img src="/profile.jpg" alt="Profile" />
+// No optimization, no lazy loading
+```
+
+```tsx ✅ next/image
+import Image from 'next/image'
+
+<Image
+  src="/profile.jpg"
+  alt="Profile"
+  width={400}
+  height={400}
+  priority // for LCP images
+  placeholder="blur"
+  blurDataURL="data:image/..."
+/>
+```
+
+```tsx Remote Images
+// next.config.js
+module.exports = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'example.com',
+        pathname: '/images/**'
+      }
+    ]
+  }
+}
+```
+</CodeGroup>
+
+### next/font
+
+<CodeGroup>
+```tsx Google Fonts
+import { Inter, Roboto_Mono } from 'next/font/google'
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap'
+})
+
+const robotoMono = Roboto_Mono({
+  subsets: ['latin'],
+  display: 'swap'
+})
+
+export default function RootLayout({ children }) {
+  return (
+    <html className={inter.className}>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+```tsx Local Fonts
+import localFont from 'next/font/local'
+
+const myFont = localFont({
+  src: './my-font.woff2',
+  display: 'swap'
+})
+
+export default function RootLayout({ children }) {
+  return (
+    <html className={myFont.className}>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+<Tabs>
+  <Tab title="error.tsx">
+    ```tsx app/error.tsx
+    'use client'
+    
+    export default function Error({
+      error,
+      reset
+    }: {
+      error: Error & { digest?: string }
+      reset: () => void
+    }) {
+      return (
+        <div>
+          <h2>Something went wrong!</h2>
+          <button onClick={reset}>Try again</button>
+        </div>
+      )
+    }
+    ```
+  </Tab>
+  
+  <Tab title="not-found.tsx">
+    ```tsx app/not-found.tsx
+    export default function NotFound() {
+      return (
+        <div>
+          <h2>Not Found</h2>
+          <p>Could not find requested resource</p>
+        </div>
+      )
+    }
+    ```
+    
+    ```tsx Trigger 404
+    import { notFound } from 'next/navigation'
+    
+    async function Page({ params }) {
+      const { id } = await params
+      const post = await db.post.findUnique({ where: { id } })
+      
+      if (!post) {
+        notFound()
+      }
+      
+      return <div>{post.title}</div>
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Auth Errors">
+    ```tsx Next.js 15+
+    import { forbidden, unauthorized } from 'next/navigation'
+    
+    async function AdminPage() {
+      const session = await auth()
+      
+      if (!session) {
+        unauthorized() // 401 error
+      }
+      
+      if (session.user.role !== 'admin') {
+        forbidden() // 403 error
+      }
+      
+      return <AdminDashboard />
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## When to Use This Skill
+
+Load this skill when:
+
+- Setting up new Next.js projects
+- Choosing between Server Components, Server Actions, and Route Handlers
+- Implementing data fetching patterns
+- Optimizing images and fonts
+- Handling errors and edge cases
+- Migrating from Pages Router to App Router
+
+## Skill Structure
+
+```
+.github/skills/next-best-practices/
+├── SKILL.md              # Quick reference
+├── file-conventions.md   # Project structure
+├── data-patterns.md      # Data fetching
+├── rsc-boundaries.md     # Server/client patterns
+├── async-patterns.md     # Next.js 15+ APIs
+├── error-handling.md     # Error boundaries
+├── image.md             # Image optimization
+├── font.md              # Font optimization
+└── metadata.md          # SEO & Open Graph
+```
+
+## References
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [App Router Migration Guide](https://nextjs.org/docs/app/building-your-application/upgrading/app-router-migration)
+- [Data Fetching Patterns](https://nextjs.org/docs/app/building-your-application/data-fetching)
+- [File Conventions](https://nextjs.org/docs/app/api-reference/file-conventions)

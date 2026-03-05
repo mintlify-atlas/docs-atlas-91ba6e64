@@ -1,0 +1,426 @@
+---
+title: Linting & Formatting
+description: Maintain code quality with oxlint and oxfmt
+icon: check
+---
+
+The web app uses **oxlint** and **oxfmt** for fast, reliable linting and formatting with minimal configuration.
+
+## Why Oxlint?
+
+<CardGroup cols={2}>
+  <Card title="Blazingly Fast" icon="zap">
+    50-100x faster than ESLint
+    
+    Written in Rust for maximum performance
+  </Card>
+  
+  <Card title="Zero Config" icon="sliders">
+    Works out of the box
+    
+    Sensible defaults for modern JS/TS
+  </Card>
+  
+  <Card title="ESLint Compatible" icon="puzzle">
+    Implements popular ESLint rules
+    
+    Familiar rule names and configs
+  </Card>
+  
+  <Card title="Built for Bun" icon="rocket">
+    Native Bun integration
+    
+    No Node.js dependencies
+  </Card>
+</CardGroup>
+
+## Quick Start
+
+Linting and formatting are pre-configured in the starter:
+
+```bash
+# Lint all files
+bun lint
+
+# Format all files
+bun format
+```
+
+## Configuration
+
+### Package Scripts
+
+Defined in `package.json`:
+
+```json web/package.json
+{
+  "scripts": {
+    "lint": "oxlint",
+    "format": "oxfmt"
+  },
+  "devDependencies": {
+    "oxlint": "^1.43.0",
+    "oxfmt": "^0.28.0"
+  }
+}
+```
+
+### Oxlint Configuration (Optional)
+
+By default, oxlint uses sensible defaults. Create an `.oxlintrc.json` file only if you need custom rules:
+
+```json .oxlintrc.json
+{
+  "rules": {
+    "no-console": "warn",
+    "no-debugger": "error",
+    "eqeqeq": "error"
+  }
+}
+```
+
+<Note>
+  The starter **does not include** an `.oxlintrc.json` by default. Oxlint works great with zero configuration.
+</Note>
+
+## Linting
+
+### Run Linter
+
+```bash
+# Check for issues
+bun lint
+
+# Lint specific files
+bun lint components/ui/button.tsx
+
+# Lint with auto-fix (when available)
+bun lint --fix
+```
+
+### Common Rules
+
+Oxlint enforces best practices:
+
+<Tabs>
+  <Tab title="TypeScript">
+    - No unused variables
+    - Explicit function return types (strict mode)
+    - Consistent type imports
+    - No `any` type without explicit annotation
+  </Tab>
+  
+  <Tab title="React">
+    - Hooks dependency arrays
+    - Correct hooks usage
+    - Key prop in lists
+    - No unsafe lifecycle methods
+  </Tab>
+  
+  <Tab title="Code Quality">
+    - No console.log in production
+    - No debugger statements
+    - Prefer const over let
+    - No unused imports
+  </Tab>
+</Tabs>
+
+### Disabling Rules
+
+Disable specific rules with comments:
+
+```tsx
+// Disable for next line
+// oxlint-disable-next-line no-console
+console.log('Debug info');
+
+// Disable for entire file
+// oxlint-disable no-console
+
+// Disable multiple rules
+// oxlint-disable-next-line no-console, no-debugger
+console.log('Debug');
+debugger;
+```
+
+<Warning>
+  Use disable comments sparingly. If you find yourself disabling the same rule frequently, consider adjusting your configuration.
+</Warning>
+
+## Formatting
+
+### Run Formatter
+
+```bash
+# Format all files
+bun format
+
+# Format specific files
+bun format components/ui/button.tsx
+
+# Check formatting without changing files
+bun format --check
+```
+
+### Formatting Rules
+
+Oxfmt applies consistent style:
+
+- **Indentation**: 2 spaces
+- **Quotes**: Double quotes for JSX, single for JS/TS
+- **Semicolons**: Always
+- **Trailing commas**: ES5 (objects, arrays)
+- **Line length**: 100 characters (soft limit)
+- **Arrow functions**: Parentheses when needed
+
+<Tabs>
+  <Tab title="Before">
+    ```tsx
+    const Button = ({ variant, children }) => {
+      return (
+        <button className={cn('base', variant === 'primary' && 'primary')}>
+          {children}
+        </button>
+      )
+    }
+    ```
+  </Tab>
+  
+  <Tab title="After">
+    ```tsx
+    const Button = ({ variant, children }) => {
+      return (
+        <button
+          className={cn("base", variant === "primary" && "primary")}
+        >
+          {children}
+        </button>
+      );
+    };
+    ```
+  </Tab>
+</Tabs>
+
+## Editor Integration
+
+### VS Code
+
+Install the oxc extension:
+
+1. Install [oxc-vscode](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode)
+2. Add to `.vscode/settings.json`:
+
+```json .vscode/settings.json
+{
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": true
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
+}
+```
+
+<Tip>
+  Format on save keeps your code consistent without thinking about it.
+</Tip>
+
+### Other Editors
+
+Oxc supports:
+- **Neovim**: [oxc.nvim](https://github.com/oxc-project/oxc.nvim)
+- **Zed**: Built-in support
+- **Sublime Text**: Via LSP
+
+## Pre-commit Hooks
+
+Run linting and formatting before commits:
+
+<Steps>
+  <Step title="Install husky">
+    ```bash
+    bun add -d husky lint-staged
+    ```
+  </Step>
+  
+  <Step title="Initialize husky">
+    ```bash
+    bunx husky init
+    ```
+  </Step>
+  
+  <Step title="Configure lint-staged">
+    ```json package.json
+    {
+      "lint-staged": {
+        "*.{ts,tsx}": [
+          "oxlint --fix",
+          "oxfmt"
+        ]
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Add pre-commit hook">
+    ```bash .husky/pre-commit
+    #!/bin/sh
+    bunx lint-staged
+    ```
+  </Step>
+</Steps>
+
+Now linting and formatting run automatically on staged files before each commit.
+
+## CI Integration
+
+Add linting to your CI pipeline:
+
+```yaml .github/workflows/lint.yml
+name: Lint
+
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v1
+      
+      - name: Install dependencies
+        run: bun install
+        working-directory: web
+      
+      - name: Run linter
+        run: bun lint
+        working-directory: web
+      
+      - name: Check formatting
+        run: bun format --check
+        working-directory: web
+```
+
+## Comparison: Oxlint vs ESLint
+
+<Tabs>
+  <Tab title="Performance">
+    | Tool | Time (1000 files) | Speed |
+    |------|------------------|-------|
+    | ESLint | ~30s | Baseline |
+    | Oxlint | ~0.3s | **100x faster** |
+  </Tab>
+  
+  <Tab title="Features">
+    | Feature | ESLint | Oxlint |
+    |---------|--------|--------|
+    | TypeScript support | ✅ Via plugin | ✅ Built-in |
+    | React support | ✅ Via plugin | ✅ Built-in |
+    | Auto-fix | ✅ Some rules | ✅ Many rules |
+    | Custom rules | ✅ Full | ⚠️ Limited |
+    | Plugin ecosystem | ✅ Massive | ⚠️ Growing |
+    | Configuration | Complex | Minimal |
+  </Tab>
+  
+  <Tab title="Migration">
+    **Switching from ESLint:**
+    
+    1. Remove ESLint packages:
+       ```bash
+       bun remove eslint @typescript-eslint/* eslint-plugin-*
+       ```
+    
+    2. Install oxlint:
+       ```bash
+       bun add -d oxlint oxfmt
+       ```
+    
+    3. Update scripts:
+       ```json
+       {
+         "scripts": {
+           "lint": "oxlint",
+           "format": "oxfmt"
+         }
+       }
+       ```
+    
+    4. Remove `.eslintrc.*` and `.prettierrc.*` files
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Run Before Commit" icon="git">
+    Use pre-commit hooks to catch issues early
+  </Card>
+  
+  <Card title="Format on Save" icon="save">
+    Enable auto-formatting in your editor
+  </Card>
+  
+  <Card title="Fail CI on Errors" icon="x">
+    Don't merge code with linting errors
+  </Card>
+  
+  <Card title="Keep Config Minimal" icon="minimize">
+    Trust the defaults, customize only when needed
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Oxlint not finding files">
+    By default, oxlint checks all `.ts`, `.tsx`, `.js`, `.jsx` files. If files are missing:
+    
+    ```bash
+    # Specify file patterns
+    bun lint "**/*.{ts,tsx}"
+    
+    # Check ignore patterns
+    cat .gitignore
+    ```
+  </Accordion>
+  
+  <Accordion title="Formatting conflicts with editor">
+    Make sure your editor is using oxfmt, not Prettier or another formatter:
+    
+    ```json .vscode/settings.json
+    {
+      "editor.defaultFormatter": "oxc.oxc-vscode"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Pre-commit hook not running">
+    Ensure husky is initialized:
+    
+    ```bash
+    bunx husky init
+    chmod +x .husky/pre-commit
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Testing" icon="flask" href="/web/testing">
+    Add tests to complement linting
+  </Card>
+  
+  <Card title="Project Structure" icon="folder-tree" href="/web/structure">
+    Organize code following conventions
+  </Card>
+  
+  <Card title="Oxc Docs" icon="book" href="https://oxc-project.github.io">
+    Official Oxc documentation
+  </Card>
+</CardGroup>

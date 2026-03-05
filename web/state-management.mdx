@@ -1,0 +1,483 @@
+---
+title: State Management with Zustand
+description: Manage application state with Zustand's simple and powerful API
+icon: database
+---
+
+The web app uses **Zustand** for state management when needed. Zustand is lightweight, has no boilerplate, and works seamlessly with React Server Components.
+
+## Why Zustand?
+
+<CardGroup cols={2}>
+  <Card title="Minimal Boilerplate" icon="code">
+    No providers, actions, or reducers required
+  </Card>
+  
+  <Card title="TypeScript First" icon="shield">
+    Full type inference out of the box
+  </Card>
+  
+  <Card title="React 19 Compatible" icon="react">
+    Works with Server and Client Components
+  </Card>
+  
+  <Card title="DevTools Support" icon="bug">
+    Built-in Redux DevTools integration
+  </Card>
+</CardGroup>
+
+## When to Use State Management
+
+<Tabs>
+  <Tab title="Use Zustand For">
+    ✅ **Global state** shared across multiple components
+    
+    ✅ **Complex state logic** with multiple actions
+    
+    ✅ **Persistent state** that needs to survive remounts
+    
+    ✅ **Derived state** with computed values
+    
+    ✅ **State that changes frequently** (real-time updates)
+  </Tab>
+  
+  <Tab title="Don't Use For">
+    ❌ **Local component state** - use `useState` instead
+    
+    ❌ **Server data** - use Next.js Server Components or React Query
+    
+    ❌ **URL state** - use Next.js `searchParams` or `useRouter`
+    
+    ❌ **Form state** - use React Hook Form or native form state
+  </Tab>
+</Tabs>
+
+## Installation
+
+Zustand is not included by default. Add it when you need it:
+
+```bash
+bun add zustand
+```
+
+## Basic Store
+
+Create a store with actions:
+
+```typescript features/counter/counter-store.ts
+import { create } from 'zustand';
+
+interface CounterStore {
+  count: number;
+  increment: () => void;
+  decrement: () => void;
+  reset: () => void;
+}
+
+export const useCounterStore = create<CounterStore>((set) => ({
+  count: 0,
+  increment: () => set((state) => ({ count: state.count + 1 })),
+  decrement: () => set((state) => ({ count: state.count - 1 })),
+  reset: () => set({ count: 0 }),
+}));
+```
+
+### Using the Store
+
+```tsx features/counter/counter-page.tsx
+"use client";
+
+import { useCounterStore } from './counter-store';
+import { Button } from '@/components/ui/button';
+
+export function CounterPage() {
+  const count = useCounterStore((state) => state.count);
+  const increment = useCounterStore((state) => state.increment);
+  const decrement = useCounterStore((state) => state.decrement);
+  
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <Button onClick={increment}>+</Button>
+      <Button onClick={decrement}>-</Button>
+    </div>
+  );
+}
+```
+
+<Tip>
+  Use **selector functions** `(state) => state.count` to subscribe only to the state you need. This prevents unnecessary re-renders.
+</Tip>
+
+## Advanced Patterns
+
+### Async Actions
+
+Handle async operations in actions:
+
+```typescript features/posts/posts-store.ts
+import { create } from 'zustand';
+import { getPosts } from './posts-api';
+
+interface PostsStore {
+  posts: Post[];
+  loading: boolean;
+  error: string | null;
+  fetchPosts: () => Promise<void>;
+}
+
+export const usePostsStore = create<PostsStore>((set) => ({
+  posts: [],
+  loading: false,
+  error: null,
+  
+  fetchPosts: async () => {
+    set({ loading: true, error: null });
+    try {
+      const posts = await getPosts();
+      set({ posts, loading: false });
+    } catch (error) {
+      set({ error: error.message, loading: false });
+    }
+  },
+}));
+```
+
+### Computed Values (Selectors)
+
+Create derived state with selectors:
+
+```typescript features/todos/todos-store.ts
+import { create } from 'zustand';
+
+interface TodosStore {
+  todos: Todo[];
+  addTodo: (text: string) => void;
+  toggleTodo: (id: string) => void;
+}
+
+export const useTodosStore = create<TodosStore>((set) => ({
+  todos: [],
+  addTodo: (text) => set((state) => ({
+    todos: [...state.todos, { id: crypto.randomUUID(), text, completed: false }]
+  })),
+  toggleTodo: (id) => set((state) => ({
+    todos: state.todos.map(todo => 
+      todo.id === id ? { ...todo, completed: !todo.completed } : todo
+    )
+  })),
+}));
+
+// Computed selectors
+export const useCompletedTodos = () => 
+  useTodosStore((state) => state.todos.filter(t => t.completed));
+
+export const useActiveTodos = () => 
+  useTodosStore((state) => state.todos.filter(t => !t.completed));
+
+export const useTodoStats = () => 
+  useTodosStore((state) => ({
+    total: state.todos.length,
+    completed: state.todos.filter(t => t.completed).length,
+    active: state.todos.filter(t => !t.completed).length,
+  }));
+```
+
+**Usage:**
+
+```tsx
+const completedTodos = useCompletedTodos();
+const { total, completed, active } = useTodoStats();
+```
+
+### Middleware - Persistence
+
+Persist state to localStorage:
+
+```typescript features/settings/settings-store.ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+interface SettingsStore {
+  theme: 'light' | 'dark' | 'system';
+  notifications: boolean;
+  setTheme: (theme: 'light' | 'dark' | 'system') => void;
+  toggleNotifications: () => void;
+}
+
+export const useSettingsStore = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      theme: 'system',
+      notifications: true,
+      setTheme: (theme) => set({ theme }),
+      toggleNotifications: () => set((state) => ({ 
+        notifications: !state.notifications 
+      })),
+    }),
+    {
+      name: 'settings-storage', // localStorage key
+    }
+  )
+);
+```
+
+<Warning>
+  Persisted stores can cause **hydration mismatches** in SSR. Wrap components using persisted stores in a client boundary.
+</Warning>
+
+### Middleware - DevTools
+
+Enable Redux DevTools for debugging:
+
+```typescript features/app/app-store.ts
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+
+interface AppStore {
+  user: User | null;
+  setUser: (user: User) => void;
+}
+
+export const useAppStore = create<AppStore>()((
+  devtools(
+    (set) => ({
+      user: null,
+      setUser: (user) => set({ user }, false, 'setUser'),
+    }),
+    { name: 'AppStore' }
+  )
+));
+```
+
+### Slices Pattern
+
+Split large stores into slices:
+
+```typescript features/app/app-store.ts
+import { create } from 'zustand';
+
+// User slice
+interface UserSlice {
+  user: User | null;
+  setUser: (user: User) => void;
+  clearUser: () => void;
+}
+
+const createUserSlice = (set): UserSlice => ({
+  user: null,
+  setUser: (user) => set({ user }),
+  clearUser: () => set({ user: null }),
+});
+
+// Settings slice
+interface SettingsSlice {
+  theme: 'light' | 'dark';
+  setTheme: (theme: 'light' | 'dark') => void;
+}
+
+const createSettingsSlice = (set): SettingsSlice => ({
+  theme: 'light',
+  setTheme: (theme) => set({ theme }),
+});
+
+// Combined store
+type AppStore = UserSlice & SettingsSlice;
+
+export const useAppStore = create<AppStore>((set) => ({
+  ...createUserSlice(set),
+  ...createSettingsSlice(set),
+}));
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Selector Functions" icon="filter">
+    Always use selectors to avoid unnecessary re-renders
+    
+    ```tsx
+    // ✅ Good
+    const count = useStore(s => s.count);
+    
+    // ❌ Bad - re-renders on any change
+    const { count } = useStore();
+    ```
+  </Card>
+  
+  <Card title="Co-locate Stores" icon="folder">
+    Keep stores with their features
+    
+    ```
+    features/todos/
+    ├── todos-page.tsx
+    └── todos-store.ts  ← Co-located
+    ```
+  </Card>
+  
+  <Card title="Type Safety" icon="shield">
+    Always define TypeScript interfaces
+    
+    ```tsx
+    interface Store {
+      count: number;
+      increment: () => void;
+    }
+    create<Store>((set) => ...)
+    ```
+  </Card>
+  
+  <Card title="Immutable Updates" icon="lock">
+    Use immutable patterns in set()
+    
+    ```tsx
+    // ✅ Good
+    set(state => ({ 
+      items: [...state.items, newItem] 
+    }))
+    
+    // ❌ Bad - mutates state
+    set(state => {
+      state.items.push(newItem);
+      return state;
+    })
+    ```
+  </Card>
+</CardGroup>
+
+## Performance Optimization
+
+### Shallow Comparison
+
+Use `shallow` for selecting multiple values:
+
+```tsx
+import { shallow } from 'zustand/shallow';
+
+const { count, increment, decrement } = useCounterStore(
+  (state) => ({ 
+    count: state.count, 
+    increment: state.increment, 
+    decrement: state.decrement 
+  }),
+  shallow
+);
+```
+
+### Separate Stores
+
+Split frequently-changing and rarely-changing state:
+
+```typescript
+// Fast-changing data
+export const useRealtimeStore = create((set) => ({
+  messages: [],
+  addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
+}));
+
+// Slow-changing config
+export const useConfigStore = create((set) => ({
+  apiUrl: '',
+  setApiUrl: (url) => set({ apiUrl: url }),
+}));
+```
+
+## Testing Stores
+
+Test stores independently:
+
+```typescript tests/counter-store.test.ts
+import { renderHook, act } from '@testing-library/react';
+import { useCounterStore } from '@/features/counter/counter-store';
+
+describe('CounterStore', () => {
+  beforeEach(() => {
+    useCounterStore.setState({ count: 0 });
+  });
+  
+  it('increments count', () => {
+    const { result } = renderHook(() => useCounterStore());
+    
+    act(() => {
+      result.current.increment();
+    });
+    
+    expect(result.current.count).toBe(1);
+  });
+});
+```
+
+## Migration from Redux
+
+<Tabs>
+  <Tab title="Redux">
+    ```typescript
+    // Actions
+    const INCREMENT = 'INCREMENT';
+    const increment = () => ({ type: INCREMENT });
+    
+    // Reducer
+    const reducer = (state = { count: 0 }, action) => {
+      switch (action.type) {
+        case INCREMENT:
+          return { count: state.count + 1 };
+        default:
+          return state;
+      }
+    };
+    
+    // Store
+    const store = createStore(reducer);
+    
+    // Provider
+    <Provider store={store}>
+      <App />
+    </Provider>
+    
+    // Usage
+    const count = useSelector(state => state.count);
+    const dispatch = useDispatch();
+    dispatch(increment());
+    ```
+  </Tab>
+  
+  <Tab title="Zustand">
+    ```typescript
+    // Store (combines actions + state)
+    const useCounterStore = create((set) => ({
+      count: 0,
+      increment: () => set((s) => ({ count: s.count + 1 })),
+    }));
+    
+    // No provider needed!
+    
+    // Usage
+    const count = useCounterStore(s => s.count);
+    const increment = useCounterStore(s => s.increment);
+    increment();
+    ```
+    
+    **Benefits:**
+    - 90% less boilerplate
+    - No providers
+    - No action creators
+    - No reducers
+    - Direct function calls
+  </Tab>
+</Tabs>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Features" icon="layer-group" href="/web/features">
+    Build features with integrated state
+  </Card>
+  
+  <Card title="Testing" icon="flask" href="/web/testing">
+    Test components with Zustand stores
+  </Card>
+  
+  <Card title="Zustand Docs" icon="book" href="https://docs.pmnd.rs/zustand">
+    Official Zustand documentation
+  </Card>
+</CardGroup>

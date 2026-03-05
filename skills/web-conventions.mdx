@@ -1,0 +1,473 @@
+---
+title: Web Project Conventions
+description: Project structure, naming conventions, and import patterns for Next.js applications
+---
+
+The Web Project Conventions skill provides best practices for organizing Next.js applications with TypeScript and React. Learn the recommended project structure, naming conventions, and dependency patterns.
+
+## Overview
+
+This skill covers:
+
+- **Project structure** - Where different types of code belong
+- **Naming conventions** - Files, components, functions, and variables
+- **Import patterns** - Absolute imports and avoiding circular dependencies
+- **Dependency direction** - Preventing coupling between features
+
+## Project Structure
+
+### Top-Level Directories
+
+```
+project-root/
+├── docs/              # Project documentation and design specs
+├── infra/             # Infrastructure-as-code (Bicep, Terraform)
+├── web/               # ALL application code lives here
+├── .github/           # GitHub workflows, skills, agents
+├── .vscode/           # Workspace settings
+└── .azure/            # Azure-specific config
+```
+
+<Warning>
+  **All application code must live under `web/`**. Do not add application code outside this folder.
+</Warning>
+
+### Web Application Structure
+
+```
+web/
+├── app/                      # Next.js App Router
+│   ├── layout.tsx           # Root layout
+│   ├── page.tsx             # Home page (/)
+│   ├── api/                 # Route handlers
+│   │   └── users/route.ts
+│   └── dashboard/
+│       └── page.tsx         # /dashboard
+│
+├── features/                 # Domain modules
+│   ├── profile/
+│   │   ├── profile-page.tsx        # Entry component
+│   │   ├── components/             # Feature-specific components
+│   │   ├── hooks/                  # Feature-specific hooks
+│   │   └── utils.ts                # Feature-specific utilities
+│   ├── auth/
+│   └── shared/                     # Cross-feature concerns
+│       ├── api/                    # API clients
+│       ├── auth/                   # Auth utilities
+│       └── utils/                  # Shared helpers
+│
+├── components/               # Reusable UI components
+│   ├── ui/                  # Primitives (no domain logic)
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   └── dialog.tsx
+│   ├── blocks/              # Compositions (reusable patterns)
+│   │   ├── modal.tsx
+│   │   └── header.tsx
+│   └── lib/
+│       └── utils.ts         # Includes cn() helper
+│
+└── package.json
+```
+
+## Directory Guidelines
+
+### app/ (Routing)
+
+<Tabs>
+  <Tab title="Route Modules">
+    ```tsx app/dashboard/page.tsx
+    import { DashboardPage } from '@/features/dashboard/dashboard-page'
+    
+    export default function Page() {
+      return <DashboardPage />
+    }
+    ```
+    
+    Route modules should be thin - render feature entry components.
+  </Tab>
+  
+  <Tab title="API Routes">
+    ```typescript app/api/users/route.ts
+    import { NextRequest, NextResponse } from 'next/server'
+    import { getUsers } from '@/features/shared/api/users'
+    
+    export async function GET(request: NextRequest) {
+      // 1. Parse input
+      const { searchParams } = new URL(request.url)
+      const limit = Number(searchParams.get('limit')) || 10
+      
+      // 2. Call feature/shared logic
+      const users = await getUsers({ limit })
+      
+      // 3. Return response
+      return NextResponse.json(users)
+    }
+    ```
+    
+    Route handlers stay thin: parse input, call feature logic, return response.
+  </Tab>
+</Tabs>
+
+### features/ (Domain Modules)
+
+<CodeGroup>
+```tsx Feature Entry Component
+// web/features/profile/profile-page.tsx
+import { Card } from '@/components/ui/card'
+import { useAuth } from '@/features/shared/auth'
+import { ProfileForm } from './components/profile-form'
+
+export function ProfilePage() {
+  const { user } = useAuth()
+  
+  return (
+    <div>
+      <h1>{user.name}'s Profile</h1>
+      <Card>
+        <ProfileForm user={user} />
+      </Card>
+    </div>
+  )
+}
+```
+
+```typescript Feature-Specific Logic
+// web/features/profile/utils.ts
+export function formatUserName(user: User): string {
+  return `${user.firstName} ${user.lastName}`
+}
+```
+</CodeGroup>
+
+Features own:
+- Domain components
+- Feature-specific hooks
+- Feature-specific utilities
+- State management (if using Zustand)
+
+### features/shared/ (Cross-Feature)
+
+<CodeGroup>
+```typescript API Client
+// web/features/shared/api/users.ts
+export async function getUsers(params: GetUsersParams) {
+  const response = await fetch('/api/users?' + new URLSearchParams(params))
+  return response.json()
+}
+
+export async function createUser(data: CreateUserData) {
+  const response = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  return response.json()
+}
+```
+
+```typescript Shared Utilities
+// web/features/shared/utils/format.ts
+export function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat('en-US').format(date)
+}
+
+export function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  }).format(amount)
+}
+```
+</CodeGroup>
+
+Use `features/shared/` for:
+- API clients used by multiple features
+- Auth utilities
+- Shared domain helpers
+- Server-only logic for API routes
+
+### components/ (Reusable UI)
+
+<Tabs>
+  <Tab title="ui/ (Primitives)">
+    ```tsx web/components/ui/button.tsx
+    import { cn } from '@/components/lib/utils'
+    
+    export function Button({ className, variant, ...props }: ButtonProps) {
+      return (
+        <button
+          className={cn(
+            "px-4 py-2 rounded-md",
+            variant === "primary" && "bg-blue-600 text-white",
+            className
+          )}
+          {...props}
+        />
+      )
+    }
+    ```
+    
+    **Rules:**
+    - No domain logic
+    - No data fetching
+    - No feature-specific state
+    - Generic and reusable
+  </Tab>
+  
+  <Tab title="blocks/ (Compositions)">
+    ```tsx web/components/blocks/modal.tsx
+    import { Dialog, DialogContent } from '@/components/ui/dialog'
+    
+    export function Modal({ isOpen, onClose, children }: Props) {
+      return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+          <DialogContent>{children}</DialogContent>
+        </Dialog>
+      )
+    }
+    ```
+    
+    **Rules:**
+    - Compose primitives from `ui/`
+    - Reusable patterns
+    - Avoid feature-specific state/logic
+  </Tab>
+</Tabs>
+
+## Dependency Direction
+
+Follow these dependency rules to prevent coupling:
+
+<Steps>
+  <Step title="Features → Components">
+    `web/features/*` may import from `web/components/*`
+    
+    ```tsx
+    // ✅ Good
+    import { Button } from '@/components/ui/button'
+    ```
+  </Step>
+  
+  <Step title="Features → Shared">
+    `web/features/*` may import from `web/features/shared/*`
+    
+    ```tsx
+    // ✅ Good
+    import { useAuth } from '@/features/shared/auth'
+    ```
+  </Step>
+  
+  <Step title="Components ↛ Features">
+    `web/components/*` should NOT import from `web/features/*`
+    
+    ```tsx
+    // ❌ Bad - keeps primitives tightly coupled
+    import { useProfile } from '@/features/profile/hooks'
+    ```
+  </Step>
+  
+  <Step title="No Cross-Feature Imports">
+    Avoid `web/features/a/* → web/features/b/*`
+    
+    ```tsx
+    // ❌ Bad - features should not depend on each other
+    import { formatUserName } from '@/features/profile/utils'
+    
+    // ✅ Good - promote to shared
+    import { formatUserName } from '@/features/shared/utils'
+    ```
+  </Step>
+</Steps>
+
+## Naming Conventions
+
+### Files and Folders
+
+Use **kebab-case** for all files and folders:
+
+```
+✅ Good
+user-profile.tsx
+use-auth.ts
+format-date.ts
+
+❌ Bad
+UserProfile.tsx
+useAuth.ts
+formatDate.ts
+```
+
+### Components and Types
+
+Use **PascalCase** for components, types, enums, and interfaces:
+
+```tsx
+// ✅ Good
+export function UserProfile() { ... }
+export interface User { ... }
+export enum Role { ... }
+
+// ❌ Bad
+export function userProfile() { ... }
+export interface user { ... }
+```
+
+### Functions and Variables
+
+Use **camelCase** for hooks, functions, and variables:
+
+```typescript
+// ✅ Good
+export function useAuth() { ... }
+export function formatDate() { ... }
+const userName = 'John'
+
+// ❌ Bad
+export function UseAuth() { ... }
+export function FormatDate() { ... }
+const UserName = 'John'
+```
+
+## Import Patterns
+
+### Use Absolute Imports
+
+Prefer absolute imports via the `@/` alias:
+
+<CodeGroup>
+```tsx ✅ Absolute Imports
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/shared/auth'
+import { ProfilePage } from '@/features/profile/profile-page'
+```
+
+```tsx ❌ Deep Relative Imports
+import { Button } from '../../../components/ui/button'
+import { useAuth } from '../../shared/auth'
+```
+</CodeGroup>
+
+The `@/` alias maps to the `web/` directory.
+
+### Named Exports
+
+Prefer **named exports** in shared modules:
+
+<CodeGroup>
+```typescript ✅ Named Exports
+// web/features/shared/utils/format.ts
+export function formatDate(date: Date) { ... }
+export function formatCurrency(amount: number) { ... }
+
+// Import
+import { formatDate, formatCurrency } from '@/features/shared/utils/format'
+```
+
+```typescript ⚠️ Default Exports (Only for Route Modules)
+// app/page.tsx - Required by Next.js
+export default function Page() { ... }
+
+// app/layout.tsx - Required by Next.js
+export default function RootLayout() { ... }
+```
+</CodeGroup>
+
+**Benefits of named exports:**
+- More stable refactors
+- Easier searchability
+- Better IDE autocomplete
+- Consistent import syntax
+
+**When default exports are required:**
+- Next.js route modules (`page.tsx`, `layout.tsx`, etc.)
+- When a library explicitly requires them
+
+## Server Actions
+
+### Colocation
+
+Prefer colocating server actions with the feature that owns the behavior:
+
+<CodeGroup>
+```typescript Feature Server Actions
+// web/features/profile/actions.ts
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { updateUser } from '@/features/shared/api/users'
+
+export async function updateProfile(formData: FormData) {
+  // 1. Validate input
+  const name = formData.get('name') as string
+  
+  // 2. Call shared logic
+  await updateUser({ name })
+  
+  // 3. Revalidate
+  revalidatePath('/profile')
+}
+```
+
+```tsx Usage
+// web/features/profile/components/profile-form.tsx
+import { updateProfile } from '../actions'
+
+export function ProfileForm() {
+  return (
+    <form action={updateProfile}>
+      <input name="name" />
+      <button type="submit">Update</button>
+    </form>
+  )
+}
+```
+</CodeGroup>
+
+Server actions should:
+- Validate input
+- Call feature/shared logic
+- Return structured results
+- Import shared utilities from `web/features/shared/`
+
+## Quality Checklist
+
+Before completing any task:
+
+<AccordionGroup>
+  <Accordion title="File Organization">
+    - [ ] All application code is under `web/`
+    - [ ] Files follow kebab-case naming
+    - [ ] Components/types follow PascalCase
+    - [ ] Functions/variables follow camelCase
+  </Accordion>
+  
+  <Accordion title="Dependency Direction">
+    - [ ] `components/*` does not import from `features/*`
+    - [ ] Features use `features/shared/*` for cross-feature code
+    - [ ] No direct feature-to-feature imports
+  </Accordion>
+  
+  <Accordion title="Import Style">
+    - [ ] Using `@/` absolute imports (not relative `../../../`)
+    - [ ] Named exports for shared modules
+    - [ ] Default exports only where required (route modules)
+  </Accordion>
+</AccordionGroup>
+
+## Skill Structure
+
+```
+.github/skills/web-project-conventions/
+└── SKILL.md    # This overview
+```
+
+## References
+
+- [Next.js Project Structure](https://nextjs.org/docs/app/getting-started/project-structure)
+- [TypeScript Module Resolution](https://www.typescriptlang.org/docs/handbook/module-resolution.html)
+- [Next.js Path Aliases](https://nextjs.org/docs/app/api-reference/next-config-js/paths)
+
+<Tip>
+  Use your editor's "Go to Definition" feature to verify import paths are correct. If it can't find the module, neither can the bundler.
+</Tip>

@@ -1,0 +1,295 @@
+---
+title: Directory Structure
+description: Understand the organization and conventions of the web app
+icon: folder-tree
+---
+
+The web app follows a clean, feature-based architecture with clear separation of concerns.
+
+## Directory Overview
+
+```
+web/
+├── app/                    # Next.js App Router
+│   ├── layout.tsx         # Root layout with providers
+│   ├── page.tsx           # Home page route
+│   ├── globals.css        # Global styles & design tokens
+│   └── favicon.ico        # App favicon
+├── components/            # Reusable components
+│   ├── ui/               # shadcn/ui components
+│   ├── blocks/           # Composite components
+│   └── lib/              # Utilities
+├── features/              # Feature modules
+│   └── home/             # Home feature
+├── public/                # Static assets
+├── package.json           # Dependencies & scripts
+├── tsconfig.json          # TypeScript config
+├── components.json        # shadcn/ui config
+└── next.config.ts         # Next.js config
+```
+
+## Core Directories
+
+### `app/` - App Router
+
+Next.js App Router with file-based routing.
+
+<CodeGroup>
+```tsx app/layout.tsx
+import { ThemeProvider } from "@/components/blocks/theme/theme-provider";
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+
+export const metadata: Metadata = {
+  title: "Agent Toolkit TS",
+  description: "An opinionated starter template for building with GitHub Copilot",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body className={`${inter.variable} antialiased`}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+```tsx app/page.tsx
+import { HomePage } from "@/features/home/home-page";
+
+export default function Home() {
+  return <HomePage />;
+}
+```
+</CodeGroup>
+
+<Note>
+  **Key Pattern**: Route handlers (`page.tsx`) are thin wrappers that delegate to feature components.
+</Note>
+
+### `components/` - Reusable Components
+
+Three-tier component organization:
+
+<Tabs>
+  <Tab title="ui/">
+    **Primitive UI components** from shadcn/ui
+    
+    - Built on Base UI primitives
+    - Styled with Tailwind CSS
+    - Fully accessible (ARIA)
+    - Typed with TypeScript
+    
+    Examples:
+    - `button.tsx` - Button component with variants
+    - `card.tsx` - Card layout components
+    - `heading.tsx` - Heading with semantic levels
+    - `dropdown-menu.tsx` - Accessible menus
+  </Tab>
+  
+  <Tab title="blocks/">
+    **Composite components** that combine UI primitives
+    
+    - Theme components (provider, toggle)
+    - Navigation blocks
+    - Layout blocks
+    
+    Examples:
+    - `theme/theme-provider.tsx` - Dark mode provider
+    - `theme/theme-toggle.tsx` - Theme switcher
+  </Tab>
+  
+  <Tab title="lib/">
+    **Utilities and helpers**
+    
+    - `utils.ts` - The `cn()` utility for Tailwind classes
+    - Type definitions
+    - Constants
+  </Tab>
+</Tabs>
+
+### `features/` - Feature Modules
+
+Feature-based organization for scalability:
+
+```
+features/
+└── home/
+    └── home-page.tsx
+```
+
+Each feature can contain:
+- Page components
+- Feature-specific components
+- Hooks
+- State management (Zustand stores)
+- API utilities
+- Types
+
+<Tip>
+  As your app grows, add features like `features/auth/`, `features/dashboard/`, etc. Each feature is self-contained.
+</Tip>
+
+## File Naming Conventions
+
+| Type | Convention | Example |
+|------|------------|----------|
+| **Components** | `kebab-case.tsx` | `theme-toggle.tsx` |
+| **Pages** | `page.tsx` | `app/about/page.tsx` |
+| **Layouts** | `layout.tsx` | `app/layout.tsx` |
+| **Utilities** | `kebab-case.ts` | `utils.ts` |
+| **Types** | `kebab-case.ts` | `user-types.ts` |
+| **Hooks** | `use-*.ts` | `use-theme.ts` |
+
+<Warning>
+  **Do not** mix naming conventions. Stick to kebab-case for all files except Next.js special files (`page.tsx`, `layout.tsx`).
+</Warning>
+
+## Import Aliases
+
+Use the `@/` alias for clean imports:
+
+```tsx
+// ✅ Good - with alias
+import { Button } from "@/components/ui/button";
+import { HomePage } from "@/features/home/home-page";
+
+// ❌ Bad - relative paths
+import { Button } from "../../../components/ui/button";
+import { HomePage } from "./features/home/home-page";
+```
+
+Configured in `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"]
+    }
+  }
+}
+```
+
+## Adding New Features
+
+<Steps>
+  <Step title="Create feature directory">
+    ```bash
+    mkdir -p features/dashboard
+    ```
+  </Step>
+  
+  <Step title="Add feature components">
+    ```bash
+    touch features/dashboard/dashboard-page.tsx
+    touch features/dashboard/dashboard-stats.tsx
+    ```
+  </Step>
+  
+  <Step title="Create route in app/">
+    ```bash
+    mkdir -p app/dashboard
+    touch app/dashboard/page.tsx
+    ```
+  </Step>
+  
+  <Step title="Wire up the route">
+    ```tsx app/dashboard/page.tsx
+    import { DashboardPage } from "@/features/dashboard/dashboard-page";
+    
+    export default function Dashboard() {
+      return <DashboardPage />;
+    }
+    ```
+  </Step>
+</Steps>
+
+## Static Assets
+
+### `public/` Directory
+
+Static files served from the root:
+
+```
+public/
+└── copilot-cli.svg
+```
+
+Reference in components:
+
+```tsx
+import Image from "next/image";
+
+<Image src="/copilot-cli.svg" alt="Logo" width={60} height={60} />
+```
+
+<Note>
+  Files in `public/` are served at the root path. `/copilot-cli.svg` maps to `public/copilot-cli.svg`
+</Note>
+
+## Design Tokens
+
+Global styles and CSS variables live in `app/globals.css`:
+
+```css app/globals.css
+:root {
+  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --primary: light-dark(oklch(0.6 0.13 163), oklch(0.7 0.15 162));
+  --radius: 0.625rem;
+  /* ... more tokens */
+}
+```
+
+<Tip>
+  Modern CSS `light-dark()` function automatically switches colors based on `color-scheme`. Works with the `ThemeProvider`.
+</Tip>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Co-location" icon="layer-group">
+    Keep related files together in feature directories
+  </Card>
+  
+  <Card title="Import Aliases" icon="link">
+    Always use `@/` prefix for absolute imports
+  </Card>
+  
+  <Card title="Thin Routes" icon="route">
+    Keep `app/` routes minimal, delegate to features
+  </Card>
+  
+  <Card title="Single Source" icon="cube">
+    UI components only in `components/ui/`
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Components" icon="cube" href="/web/components">
+    Explore the component patterns
+  </Card>
+  
+  <Card title="Features" icon="layer-group" href="/web/features">
+    Learn feature-based architecture
+  </Card>
+</CardGroup>

@@ -1,80 +1,153 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Get the demo app running in under 5 minutes
 ---
 
-## Get started in three steps
+This guide walks you through installing dependencies and running the GitHub Copilot Agent Toolkit demo application.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+You'll need [Bun](https://bun.sh) installed on your machine. The toolkit uses Bun as both the runtime and package manager for optimal performance.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
 
-### Step 2: Deploy your changes
+## Installation
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Navigate to the web directory">
+    All application code lives under the `web/` directory:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    cd web
+    ```
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Install dependencies">
+    Use Bun to install all required packages:
 
-### Step 3: Go live
+    ```bash
+    bun install
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    This installs the complete stack:
+    - Next.js 16 (App Router)
+    - React 19
+    - shadcn/ui components
+    - Tailwind CSS 4
+    - TypeScript
+    - oxlint/oxfmt for linting and formatting
+  </Step>
 
-## Next steps
+  <Step title="Start the development server">
+    Launch the Next.js dev server:
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    bun dev
+    ```
 
-<CardGroup cols={2}>
+    Open [http://localhost:3000](http://localhost:3000) in your browser.
+  </Step>
+</Steps>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+## Project Structure
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+Once running, you'll see this file organization:
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+```bash
+web/
+├── app/                    # Next.js App Router
+│   ├── layout.tsx         # Root layout with theme provider
+│   ├── page.tsx           # Home route
+│   └── globals.css        # Global styles
+├── components/
+│   ├── ui/                # shadcn/ui primitives (Button, Card, etc.)
+│   ├── blocks/            # Reusable compositions
+│   │   └── theme/         # Theme provider and toggle
+│   └── lib/
+│       └── utils.ts       # cn() helper for className composition
+├── features/
+│   └── home/
+│       └── home-page.tsx  # Feature entry component
+└── public/                # Static assets
+```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+## Available Scripts
 
-</CardGroup>
+From the `web/` directory:
+
+<CodeGroup>
+```bash Development
+bun dev
+```
+
+```bash Build
+bun build
+```
+
+```bash Production
+bun start
+```
+
+```bash Lint
+bun run lint
+```
+
+```bash Format
+bun run format
+```
+</CodeGroup>
+
+## What's Running?
+
+The demo app showcases a minimal Next.js setup with:
+
+- **Theme Support**: Light/dark mode switching via `next-themes`
+- **Component Primitives**: Pre-configured shadcn/ui components built on Base UI
+- **Tailwind CSS 4**: Modern utility-first styling
+- **TypeScript**: Full type safety across the stack
+
+Here's the home page component:
+
+```tsx web/features/home/home-page.tsx
+"use client";
+
+import { Heading } from "@/components/ui/heading";
+import Image from "next/image";
+
+export const HomePage = () => {
+  return (
+    <div className="mx-auto max-w-2xl h-screen flex flex-col justify-center gap-6">
+      <Image src="/copilot-cli.svg" alt="Copilot CLI" width={60} height={60} />
+      <Heading variant="h1" className="">
+        Ship faster. Same team.
+      </Heading>
+      <p className="text-lg text-muted-foreground text-balance">
+        GitHub Copilot Agents and Skills that accelerate modern frontend development.
+      </p>
+    </div>
+  );
+};
+```
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+The app uses the **App Router** pattern, where route modules (`page.tsx`) render feature entry components. This keeps routing thin and domain logic organized.
 </Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="compass" href="/architecture">
+    Understand how agents, skills, and the demo app work together
+  </Card>
+  <Card title="Build Features" icon="code" href="/agents/workflow">
+    Learn the 3-phase workflow for spec-driven development
+  </Card>
+  <Card title="Customize UI" icon="palette" href="/skills/ui-components">
+    Work with shadcn/ui components and Tailwind
+  </Card>
+  <Card title="State Management" icon="database" href="/web/state-management">
+    Use Zustand with the decoupled actions pattern
+  </Card>
+</CardGroup>

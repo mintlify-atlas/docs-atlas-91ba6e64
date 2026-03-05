@@ -1,0 +1,409 @@
+---
+title: Using the Agent Workflow
+description: Practical guide to using the 3-phase agent workflow for feature development
+---
+
+This guide shows you how to use the Requirements → Plan → Task workflow in practice, from initial idea to implementation-ready tasks.
+
+## Basic Flow
+
+The typical workflow progression:
+
+<Steps>
+  <Step title="Start with Requirements Agent">
+    Invoke the 📋 Requirements agent with your feature idea or user request.
+    
+    ```markdown
+    @requirements Add ability to export user data in multiple formats
+    ```
+    
+    The agent will:
+    - Research your codebase for similar features
+    - Ask clarifying questions
+    - Draft a requirements document
+    - Iterate until you approve
+  </Step>
+  
+  <Step title="Hand Off to Plan Agent">
+    Once requirements are approved, invoke the 📝 Plan agent with the requirements document.
+    
+    ```markdown
+    @plan Design technical solution for requirements in specs/features/042-data-export/
+    ```
+    
+    The agent will:
+    - Research architectural patterns
+    - Design component structure
+    - Create implementation sequencing
+    - Iterate until you approve
+  </Step>
+  
+  <Step title="Generate Tasks">
+    With approved requirements and plan, invoke the ✅ Task agent.
+    
+    ```markdown
+    @task Create implementation tasks for specs/features/042-data-export/
+    ```
+    
+    The agent will:
+    - Break design into coding tasks
+    - Identify dependencies
+    - Create verification criteria
+    - Produce actionable checklist
+  </Step>
+  
+  <Step title="Execute Tasks">
+    Use the task checklist to guide implementation, either manually or with AI assistance.
+  </Step>
+</Steps>
+
+## Agent Invocation Patterns
+
+Each agent accepts different input formats:
+
+### Requirements Agent
+
+<CodeGroup>
+```markdown Feature Description
+@requirements Add user authentication with OAuth providers
+```
+
+```markdown Problem Statement
+@requirements Users can't easily share their workspace with team members
+```
+
+```markdown User Story
+@requirements As a project manager, I need to track time spent on tasks
+```
+</CodeGroup>
+
+### Plan Agent
+
+<CodeGroup>
+```markdown From Requirements Doc
+@plan Design solution for specs/features/042-data-export/requirements.md
+```
+
+```markdown Direct Context
+@plan We need to implement real-time collaboration. Requirements: REQ-1 (WebSocket support), REQ-2 (conflict resolution)
+```
+</CodeGroup>
+
+### Task Agent
+
+<CodeGroup>
+```markdown From Full Spec
+@task Create tasks for specs/features/042-data-export/
+```
+
+```markdown From Approved Docs
+@task Break down the plan at specs/features/042-data-export/plan.md into implementation tasks
+```
+</CodeGroup>
+
+## Internal Agent Workflow
+
+Each agent follows the same internal cycle:
+
+```mermaid
+graph TD
+    A[Discovery] --> B[Alignment]
+    B --> C[Drafting]
+    C --> D[Refinement]
+    D --> E{Approved?}
+    E -->|Changes Needed| D
+    E -->|Scope Changed| A
+    E -->|Approved| F[Hand Off]
+```
+
+### 1. Discovery
+
+The agent uses a **research subagent** to autonomously explore:
+
+- Existing features and patterns
+- Project conventions and skills
+- Technical constraints
+- Analogous implementations
+
+<Note>
+  Agents MUST use `#tool:agent/runSubagent` for research — they don't explore directly. This keeps the main agent focused on synthesis and decision-making.
+</Note>
+
+### 2. Alignment
+
+If research reveals ambiguities:
+
+- Agent uses `#tool:vscode/askQuestions` to clarify
+- Surfaces technical constraints and tradeoffs
+- Validates assumptions before drafting
+- May loop back to Discovery if scope changes significantly
+
+<Warning>
+  Agents should **not make large assumptions**. If context is unclear, they ask questions rather than guessing.
+</Warning>
+
+### 3. Drafting
+
+Once context is clear:
+
+- Agent drafts the spec document (requirements/plan/tasks)
+- Follows the phase-specific style guide
+- Includes traceability identifiers (REQ-*, DES-*, etc.)
+- Persists to `specs/features/{NNN}-{feature-name}/`
+- Shows scannable summary to user
+
+### 4. Refinement
+
+User can request:
+
+- **Changes** → Agent revises and syncs the file
+- **Alternatives** → Loops back to Discovery
+- **Clarifications** → Agent explains or asks follow-ups
+- **Approval** → Enables handoff to next phase
+
+## Decision Trees
+
+### Requirements Agent Decisions
+
+```mermaid
+graph TD
+    A[User Input] --> B{Research Complete?}
+    B -->|No| C[Run Research Subagent]
+    C --> B
+    B -->|Yes| D{Ambiguities Found?}
+    D -->|Yes| E[Ask Clarifying Questions]
+    E --> F{Answers Change Scope?}
+    F -->|Yes| C
+    F -->|No| G[Draft Requirements]
+    D -->|No| G
+    G --> H[Persist to requirements.md]
+    H --> I[Show to User]
+    I --> J{User Response}
+    J -->|Changes| G
+    J -->|Questions| E
+    J -->|Alternatives| C
+    J -->|Approved| K[Enable Handoff]
+```
+
+### Plan Agent Decisions
+
+```mermaid
+graph TD
+    A[User Input] --> B{Requirements Approved?}
+    B -->|No| C[Flag as Provisional]
+    B -->|Yes| D[Run Research Subagent]
+    D --> E{Design Clear?}
+    E -->|No| F[Ask Clarifying Questions]
+    F --> G{Answers Change Scope?}
+    G -->|Yes| D
+    G -->|No| H[Draft Technical Design]
+    E -->|Yes| H
+    H --> I[Persist to plan.md]
+    I --> J[Show to User]
+    J --> K{User Response}
+    K -->|Changes| H
+    K -->|Questions| F
+    K -->|Alternatives| D
+    K -->|Approved| L[Enable Handoff]
+```
+
+### Task Agent Decisions
+
+```mermaid
+graph TD
+    A[User Input] --> B{Requirements & Plan Approved?}
+    B -->|No| C[Flag as Provisional]
+    B -->|Yes| D[Run Research Subagent]
+    D --> E{Task Breakdown Clear?}
+    E -->|No| F[Ask Clarifying Questions]
+    F --> G{Answers Change Scope?}
+    G -->|Yes| D
+    G -->|No| H[Draft Task Plan]
+    E -->|Yes| H
+    H --> I[Identify Dependencies]
+    I --> J[Persist to tasks.md]
+    J --> K[Show to User]
+    K --> L{User Response}
+    L -->|Changes| H
+    L -->|Questions| F
+    L -->|Alternatives| D
+    L -->|Approved| M[Ready for Implementation]
+```
+
+## File Structure
+
+The workflow produces this structure:
+
+```plaintext
+specs/
+└── features/
+    └── {NNN}-{feature-name}/
+        ├── requirements.md  # Phase 1 output
+        ├── plan.md          # Phase 2 output
+        └── tasks.md         # Phase 3 output
+```
+
+### Naming Convention
+
+- `{NNN}`: Zero-padded sequential number (e.g., `042`)
+- `{feature-name}`: Kebab-case description (e.g., `data-export`)
+
+Examples:
+- `specs/features/001-oauth-integration/`
+- `specs/features/042-data-export/`
+- `specs/features/137-workspace-sharing/`
+
+## Practical Examples
+
+### Example 1: Simple Feature
+
+<Accordion title="Export CSV Feature (Start to Finish)">
+
+**Phase 1: Requirements**
+
+```markdown
+## Requirements: CSV Data Export
+
+Allow users to export their workspace data in CSV format.
+
+**Requirements**
+
+1. REQ-1 (Must): User can trigger export from workspace settings
+2. REQ-2 (Must): System generates CSV with all workspace data
+3. REQ-3 (Should): Export includes timestamp in filename
+4. REQ-4 (Must): System validates data before export
+
+**Acceptance Criteria**
+
+1. REQ-1 — When user clicks "Export CSV" button, the system shall initiate download
+2. REQ-2 — The system shall include all workspace records in exported CSV
+3. REQ-3 — Where export is successful, the filename shall include ISO timestamp
+4. REQ-4 — If data validation fails, then the system shall show error message
+```
+
+**Phase 2: Plan**
+
+```markdown
+## Technical Design: CSV Export Service
+
+**Steps**
+
+1. DES-1: Create CSV export service (REQ-1, REQ-2)
+2. DES-2: Add validation layer (REQ-4)
+3. DES-3: Implement filename generation with timestamp (REQ-3)
+4. DES-4: Wire up UI button to service (REQ-1)
+
+**Relevant files**
+
+- `web/app/api/export/csv/route.ts` — New API route handler
+- `web/lib/services/export.service.ts` — CSV generation logic
+- `web/app/workspace/settings/page.tsx` — Add export button
+```
+
+**Phase 3: Tasks**
+
+```markdown
+## Implementation Tasks: CSV Export
+
+- [ ] 1. Create export service
+  - [ ] 1.1 Implement CSV generation function
+    - Create `web/lib/services/export.service.ts`
+    - Requirements: REQ-2, REQ-3
+    - Design: DES-1, DES-3
+  - [ ] 1.2 Add data validation
+    - Add validation to export service
+    - Requirements: REQ-4
+    - Design: DES-2
+
+- [ ] 2. Create API route
+  - [ ] 2.1 Implement route handler
+    - Create `web/app/api/export/csv/route.ts`
+    - Requirements: REQ-1
+    - Design: DES-1
+
+- [ ] 3. Add UI integration  
+  - [ ] 3.1 Add export button to settings
+    - Modify `web/app/workspace/settings/page.tsx`
+    - Requirements: REQ-1
+    - Design: DES-4
+```
+
+</Accordion>
+
+### Example 2: Complex Feature
+
+<Accordion title="Real-time Collaboration (Abbreviated)">
+
+**Phase 1** focuses on:
+- User personas (editors vs viewers)
+- Conflict resolution requirements
+- Performance constraints
+- Security and permissions
+
+**Phase 2** explores:
+- WebSocket vs Server-Sent Events
+- Operational Transform vs CRDT
+- State synchronization strategy
+- Rollback and recovery
+
+**Phase 3** breaks into phases:
+- Phase A: Core infrastructure (WebSocket, connection management)
+- Phase B: Document sync (conflict resolution, state management)
+- Phase C: UI integration (presence indicators, live cursors)
+
+</Accordion>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start with Why" icon="question">
+    Begin requirements with the problem and user value, not the solution
+  </Card>
+  <Card title="Question Early" icon="comments">
+    Use `askQuestions` liberally in Discovery and Alignment — don't guess
+  </Card>
+  <Card title="Research First" icon="magnifying-glass">
+    Always run research subagent before drafting specs
+  </Card>
+  <Card title="Sync Files" icon="arrows-rotate">
+    Keep spec files in sync with every revision — don't just update in-chat
+  </Card>
+  <Card title="Trace Everything" icon="link">
+    Maintain REQ → DES → Task mappings throughout all phases
+  </Card>
+  <Card title="Verify Incrementally" icon="check-double">
+    Add verification steps at task boundaries, not just at the end
+  </Card>
+</CardGroup>
+
+## Common Pitfalls
+
+<Warning>
+  **Skipping Research**: Don't draft requirements or design without running a research subagent first. You'll miss existing patterns and constraints.
+</Warning>
+
+<Warning>
+  **Phase Bleeding**: Don't include technical architecture in requirements, or coding tasks in design. Respect phase boundaries.
+</Warning>
+
+<Warning>
+  **Assumption Debt**: Don't make large assumptions when context is unclear. Ask questions during Alignment.
+</Warning>
+
+<Warning>
+  **Forgetting Traceability**: Every design decision should map to requirements. Every task should map to design. Don't lose the thread.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Requirements Phase" icon="clipboard-list" href="/agents/requirements">
+    Learn how to gather and document requirements
+  </Card>
+  <Card title="Plan Phase" icon="drafting-compass" href="/agents/plan">
+    Explore technical design and planning
+  </Card>
+  <Card title="Task Phase" icon="list-check" href="/agents/task">
+    Master implementation task breakdown
+  </Card>
+</CardGroup>

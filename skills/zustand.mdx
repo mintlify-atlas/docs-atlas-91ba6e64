@@ -1,0 +1,463 @@
+---
+title: Zustand State Management
+description: Client-side state management with Zustand using the decoupled actions pattern
+---
+
+The Zustand skill provides expert knowledge for client-side state management using the **decoupled actions pattern**. Learn how to create stores with proper TypeScript types, atomic selectors, and tree-shakeable actions.
+
+## Overview
+
+This skill teaches:
+
+- **Decoupled actions** - Export actions as plain functions, not in the store
+- **Atomic selectors** - Select minimal state to prevent unnecessary re-renders
+- **Client-side only** - Store modules must only be imported from Client Components
+- **useState vs Zustand** - When to use each approach
+
+<Warning>
+  Zustand stores are client-side only. Never import store modules from Server Components.
+</Warning>
+
+## Quick Start
+
+<CodeGroup>
+```bash Install Zustand
+npm install zustand
+# or
+bun add zustand
+```
+
+```typescript Create Store
+// web/store/use-counter-store.ts
+import { create } from "zustand"
+import { subscribeWithSelector } from "zustand/middleware"
+
+interface CounterState {
+  count: number
+}
+
+// 1) Store definition (state only)
+export const useCounterStore = create<CounterState>()()
+  subscribeWithSelector(() => ({
+    count: 0
+  }))
+)
+
+// 2) Decoupled actions (exported individually)
+export const increment = () => {
+  useCounterStore.setState((state) => ({ count: state.count + 1 }))
+}
+
+export const decrement = () => {
+  useCounterStore.setState((state) => ({ count: state.count - 1 }))
+}
+
+export const reset = () => {
+  useCounterStore.setState({ count: 0 })
+}
+```
+
+```tsx Use in Component
+"use client"
+
+import { increment, decrement, useCounterStore } from "@/store/use-counter-store"
+
+export function Counter() {
+  // Atomic selector: only re-renders when count changes
+  const count = useCounterStore((state) => state.count)
+
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <button onClick={increment}>+</button>
+      <button onClick={decrement}>-</button>
+    </div>
+  )
+}
+```
+</CodeGroup>
+
+## Core Principles
+
+### 1. Client-Side Only
+
+<CodeGroup>
+```tsx ❌ Server Component Import
+// app/page.tsx (Server Component)
+import { useCounterStore } from "@/store/use-counter-store"
+// ❌ This will fail - Server Components cannot use client state
+
+export default function Page() {
+  return <div>...</div>
+}
+```
+
+```tsx ✅ Pass Data from Server
+// app/page.tsx (Server Component)
+export default function Page() {
+  return <ClientCounter initialCount={0} />
+}
+
+// components/ClientCounter.tsx (Client Component)
+"use client"
+import { useCounterStore } from "@/store/use-counter-store"
+
+export function ClientCounter({ initialCount }: Props) {
+  const count = useCounterStore((state) => state.count)
+  return <div>Count: {count}</div>
+}
+```
+</CodeGroup>
+
+### 2. State Only in Store
+
+The `create()` call should define the state shape and initial values only. Actions are defined separately.
+
+<CodeGroup>
+```typescript ❌ Actions Inside create()
+export const useStore = create<State & Actions>((set) => ({
+  count: 0,
+  increment: () => set((state) => ({ count: state.count + 1 })),
+}))
+```
+
+```typescript ✅ Decoupled Actions
+export const useStore = create<State>(() => ({ count: 0 }))
+
+export const increment = () => {
+  useStore.setState((s) => ({ count: s.count + 1 }))
+}
+```
+</CodeGroup>
+
+### 3. Atomic Selectors
+
+Select the smallest slice of state needed to minimize re-renders.
+
+<CodeGroup>
+```tsx ❌ Selecting Entire State
+const state = useStore()
+// Re-renders on ANY state change
+```
+
+```tsx ✅ Atomic Selector
+const count = useStore((state) => state.count)
+// Only re-renders when count changes
+```
+</CodeGroup>
+
+## The Decoupled Actions Pattern
+
+### Why This Pattern?
+
+- **No hook for actions** - Components import actions directly, avoiding unnecessary subscriptions
+- **Testable** - Actions are plain functions that can be tested in isolation
+- **Tree-shakeable** - Unused actions are eliminated from the bundle
+
+### Full Example
+
+<CodeGroup>
+```typescript Store Definition
+// web/store/use-todo-store.ts
+import { create } from "zustand"
+import { subscribeWithSelector } from "zustand/middleware"
+
+interface Todo {
+  id: string
+  text: string
+  completed: boolean
+}
+
+interface TodoState {
+  todos: Todo[]
+  filter: 'all' | 'active' | 'completed'
+}
+
+const initialState: TodoState = {
+  todos: [],
+  filter: 'all'
+}
+
+export const useTodoStore = create<TodoState>()()
+  subscribeWithSelector(() => initialState)
+)
+
+// Actions
+export const addTodo = (text: string) => {
+  useTodoStore.setState((state) => ({
+    todos: [
+      ...state.todos,
+      { id: crypto.randomUUID(), text, completed: false }
+    ]
+  }))
+}
+
+export const toggleTodo = (id: string) => {
+  useTodoStore.setState((state) => ({
+    todos: state.todos.map((todo) =>
+      todo.id === id ? { ...todo, completed: !todo.completed } : todo
+    )
+  }))
+}
+
+export const deleteTodo = (id: string) => {
+  useTodoStore.setState((state) => ({
+    todos: state.todos.filter((todo) => todo.id !== id)
+  }))
+}
+
+export const setFilter = (filter: TodoState['filter']) => {
+  useTodoStore.setState({ filter })
+}
+
+export const clearCompleted = () => {
+  useTodoStore.setState((state) => ({
+    todos: state.todos.filter((todo) => !todo.completed)
+  }))
+}
+
+export const reset = () => {
+  useTodoStore.setState(initialState)
+}
+```
+
+```tsx Component Usage
+"use client"
+
+import {
+  addTodo,
+  toggleTodo,
+  deleteTodo,
+  useTodoStore
+} from "@/store/use-todo-store"
+import { useState } from "react"
+
+export function TodoList() {
+  const [input, setInput] = useState("")
+  
+  // Atomic selectors
+  const todos = useTodoStore((state) => state.todos)
+  const filter = useTodoStore((state) => state.filter)
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (input.trim()) {
+      addTodo(input)
+      setInput("")
+    }
+  }
+
+  return (
+    <div>
+      <form onSubmit={handleSubmit}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="What needs to be done?"
+        />
+        <button type="submit">Add</button>
+      </form>
+      
+      <ul>
+        {todos.map((todo) => (
+          <li key={todo.id}>
+            <input
+              type="checkbox"
+              checked={todo.completed}
+              onChange={() => toggleTodo(todo.id)}
+            />
+            <span>{todo.text}</span>
+            <button onClick={() => deleteTodo(todo.id)}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+```
+</CodeGroup>
+
+## Best Practices
+
+### Always Use subscribeWithSelector
+
+```typescript
+import { create } from "zustand"
+import { subscribeWithSelector } from "zustand/middleware"
+
+export const useMyStore = create<MyStore>()()
+  subscribeWithSelector((set, get) => ({
+    // state...
+  }))
+)
+```
+
+### Use Functional Updates
+
+When the new value depends on previous state:
+
+<CodeGroup>
+```typescript ✅ Correct: Functional Update
+export const increment = () => {
+  useStore.setState((state) => ({ count: state.count + 1 }))
+}
+```
+
+```typescript ❌ Avoid: Reading Outside setState
+export const incrementBad = () => {
+  const current = useStore.getState().count
+  useStore.setState({ count: current + 1 })
+}
+```
+</CodeGroup>
+
+### Multiple Selectors
+
+When you need multiple values:
+
+<CodeGroup>
+```tsx Option 1: Multiple Atomic Selectors
+const count = useStore((state) => state.count)
+const items = useStore((state) => state.items)
+```
+
+```tsx Option 2: useShallow for Object Selection
+import { useShallow } from "zustand/react/shallow"
+
+const { count, items } = useStore(
+  useShallow((state) => ({ count: state.count, items: state.items }))
+)
+```
+</CodeGroup>
+
+### useState vs Zustand
+
+<Tabs>
+  <Tab title="Use Zustand When">
+    - State needs to be shared across multiple components
+    - State persists between component unmounts
+    - Form state that needs to be accessed from multiple places
+    - UI state that should survive navigation
+    - Complex state with many actions
+  </Tab>
+  
+  <Tab title="Use useState When">
+    - State is truly local to a single component
+    - Simple boolean toggles (like `isOpen`)
+    - Temporary input values before submission
+    - One-off UI state that doesn't justify a store
+  </Tab>
+</Tabs>
+
+<Note>
+  **Default to Zustand** for most state, even local UI state. This keeps components presentational and state testable. Only use `useState` for trivial, ephemeral toggles.
+</Note>
+
+## Store Template
+
+Use this template for new stores:
+
+```typescript
+// web/store/use-{{name}}-store.ts
+import { create } from "zustand"
+import { subscribeWithSelector } from "zustand/middleware"
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface {{Name}}State {
+  items: unknown[]
+  selectedId: string | null
+  isLoading: boolean
+  error: string | null
+}
+
+// ============================================================================
+// Initial State
+// ============================================================================
+
+const initialState: {{Name}}State = {
+  items: [],
+  selectedId: null,
+  isLoading: false,
+  error: null,
+}
+
+// ============================================================================
+// Store
+// ============================================================================
+
+export const use{{Name}}Store = create<{{Name}}State>()()
+  subscribeWithSelector(() => initialState)
+)
+
+// ============================================================================
+// Actions (decoupled)
+// ============================================================================
+
+export const setItems = (items: unknown[]) => {
+  use{{Name}}Store.setState({ items })
+}
+
+export const setSelectedId = (selectedId: string | null) => {
+  use{{Name}}Store.setState({ selectedId })
+}
+
+export const setLoading = (isLoading: boolean) => {
+  use{{Name}}Store.setState({ isLoading })
+}
+
+export const setError = (error: string | null) => {
+  use{{Name}}Store.setState({ error })
+}
+
+export const reset = () => {
+  use{{Name}}Store.setState(initialState)
+}
+```
+
+See `.github/skills/zustand/assets/template.md` for the full template.
+
+## Quality Checklist
+
+Before completing any Zustand-related task:
+
+<AccordionGroup>
+  <Accordion title="Store Structure">
+    - [ ] Stores are only imported in Client Components (`'use client'`)
+    - [ ] Actions are exported as standalone functions, not inside `create()`
+    - [ ] Store uses `subscribeWithSelector` middleware
+  </Accordion>
+  
+  <Accordion title="Component Usage">
+    - [ ] Components use atomic selectors to minimize re-renders
+    - [ ] Functional updates are used when new state depends on previous state
+    - [ ] No destructuring of entire store (e.g., `const { a, b, c } = useStore()`)
+  </Accordion>
+  
+  <Accordion title="Type Safety">
+    - [ ] State interface is properly typed
+    - [ ] Action parameters have explicit types
+    - [ ] Run `bun run lint` to verify no type errors
+  </Accordion>
+</AccordionGroup>
+
+## Skill Structure
+
+```
+.github/skills/zustand/
+├── SKILL.md           # This overview
+└── assets/
+    └── template.md    # Store template
+```
+
+## References
+
+- [Zustand Documentation](https://docs.pmnd.rs/zustand)
+- [Zustand GitHub](https://github.com/pmndrs/zustand)
+- [React State Management](https://react.dev/learn/managing-state)
+
+<Tip>
+  Copy the template from `.github/skills/zustand/assets/template.md` and replace `{{Name}}` and `{{description}}` placeholders when creating new stores.
+</Tip>

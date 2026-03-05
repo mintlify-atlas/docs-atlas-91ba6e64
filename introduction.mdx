@@ -1,0 +1,139 @@
+---
+title: Introduction
+description: A framework for building Next.js applications with GitHub Copilot agents and reusable skills
+---
+
+## What is the GitHub Copilot Agent Toolkit?
+
+The GitHub Copilot Agent Toolkit is an opinionated framework that pairs a production-ready Next.js demo app with curated GitHub Copilot agents and reusable skills. It speeds up modern frontend development by providing structured workflows, best practices, and consistent patterns for React, Next.js, Zustand, and shadcn/ui.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get up and running in minutes with the demo app
+  </Card>
+  <Card title="Agent Workflow" icon="robot" href="/agents/overview">
+    Learn the 3-phase spec-driven development process
+  </Card>
+  <Card title="Skills" icon="book" href="/skills/overview">
+    Explore reusable skills for React, Next.js, and more
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/architecture">
+    Understand the framework's design and conventions
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="3-Phase Agent Workflow" icon="list-check">
+    Structured Requirements → Plan → Task workflow for spec-driven delivery with clear phase boundaries
+  </Card>
+  <Card title="Reusable Skills" icon="puzzle-piece">
+    Curated GitHub Copilot skills for React, Next.js, Zustand, shadcn/ui, and more
+  </Card>
+  <Card title="Demo Next.js App" icon="window">
+    Production-ready Next.js App Router application showcasing best practices
+  </Card>
+  <Card title="Decoupled State Management" icon="database">
+    Zustand state management with the decoupled actions pattern for better performance
+  </Card>
+  <Card title="Component Composition" icon="cube">
+    shadcn/ui component library built on Base UI primitives with Tailwind CSS
+  </Card>
+  <Card title="Quality Tooling" icon="check-double">
+    Automated linting and formatting with oxlint/oxfmt, TypeScript strict mode
+  </Card>
+</CardGroup>
+
+## Tech Stack
+
+The framework is built on modern, production-ready technologies:
+
+- **Framework**: Next.js (App Router) for server-side rendering and routing
+- **Runtime**: Bun for fast package management and native APIs
+- **UI**: shadcn/ui components built on Base UI primitives
+- **Styling**: Tailwind CSS for utility-first styling
+- **State**: Zustand with decoupled actions pattern
+- **Linting**: oxlint and oxfmt for fast, Rust-powered code quality
+- **Types**: TypeScript with strict mode enabled
+
+## How It Works
+
+The toolkit provides three main components:
+
+### 1. Agent Workflow
+
+A 3-phase agent system guides you from feature idea to implementation:
+
+1. **📋 Requirements** — Defines clear, testable feature requirements with acceptance criteria
+2. **📝 Plan** — Converts approved requirements into technical design and architecture
+3. **✅ Task** — Breaks approved design into actionable implementation tasks
+
+Each phase is scoped to produce only its artifact, preventing scope creep and ensuring reviewable deliverables.
+
+### 2. Reusable Skills
+
+Skills guide GitHub Copilot on best practices for specific technologies:
+
+- **react-best-practices** — React composition patterns and hooks
+- **next-best-practices** — Next.js App Router patterns and performance
+- **zustand** — Client-side state management with decoupled actions
+- **ui-components** — shadcn/ui component usage and composition
+- **vercel-composition-patterns** — Component composition strategies
+- **web-project-conventions** — File structure and naming conventions
+
+### 3. Demo Web App
+
+A working Next.js application under `web/` demonstrates the patterns in action:
+
+- Clean feature-based directory structure
+- Server and client component boundaries
+- Zustand stores with decoupled actions
+- shadcn/ui component composition
+- Tailwind CSS styling conventions
+
+## Why Use This Framework?
+
+<AccordionGroup>
+  <Accordion title="Consistent Development Patterns">
+    The toolkit enforces consistent conventions for components, features, and state management. This keeps your codebase maintainable and makes code reviews faster.
+  </Accordion>
+  
+  <Accordion title="Spec-Driven Development">
+    The 3-phase agent workflow ensures requirements, design, and implementation stay aligned. Each phase produces a reviewable artifact before moving to the next phase.
+  </Accordion>
+  
+  <Accordion title="AI-Assisted Productivity">
+    GitHub Copilot skills provide context-aware guidance for React, Next.js, and Zustand. The agents help you gather requirements, plan architecture, and break down tasks without losing focus.
+  </Accordion>
+  
+  <Accordion title="Production-Ready Patterns">
+    The demo app showcases real-world patterns for server components, client state, UI composition, and performance optimization. Use it as a reference or starting point.
+  </Accordion>
+</AccordionGroup>
+
+## What You'll Build
+
+With this toolkit, you can:
+
+- **Generate features faster** using the 3-phase agent workflow
+- **Maintain consistent code quality** with curated skills and conventions
+- **Scale your Next.js app** with proven patterns for components and state
+- **Leverage AI effectively** with context-aware GitHub Copilot guidance
+
+## Next Steps
+
+<Steps>
+  <Step title="Quick Start">
+    Follow the [Quick Start guide](/quickstart) to run the demo app and explore the toolkit
+  </Step>
+  <Step title="Learn the Agent Workflow">
+    Read the [Agent Workflow overview](/agents/overview) to understand the 3-phase process
+  </Step>
+  <Step title="Explore Skills">
+    Browse the [Skills documentation](/skills/overview) to see what's available
+  </Step>
+  <Step title="Study the Demo App">
+    Review the [Web App setup](/web/setup) to understand the codebase structure
+  </Step>
+</Steps>

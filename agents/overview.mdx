@@ -1,0 +1,154 @@
+---
+title: Agent Workflow Overview
+description: Learn about the 3-phase spec-driven development workflow for building features with AI agents
+---
+
+The GitHub Copilot Agent Toolkit provides a structured, iterative workflow for building features through three specialized agents. This approach reduces ambiguity, prevents rework, and ensures that careful planning translates into systematic implementation.
+
+## The Three Phases
+
+The agent workflow follows a sequential, spec-driven development process:
+
+<Steps>
+  <Step title="Requirements (Phase 1)">
+    Gathers, clarifies, and documents product requirements before any technical design begins.
+    
+    **Agent**: 📋 Requirements  
+    **Output**: `specs/features/{NNN}-{feature-name}/requirements.md`
+  </Step>
+  
+  <Step title="Plan (Phase 2)">
+    Transforms approved requirements into a comprehensive technical design blueprint.
+    
+    **Agent**: 📝 Plan  
+    **Output**: `specs/features/{NNN}-{feature-name}/plan.md`
+  </Step>
+  
+  <Step title="Task (Phase 3)">
+    Converts approved requirements and design into actionable implementation tasks.
+    
+    **Agent**: ✅ Task  
+    **Output**: `specs/features/{NNN}-{feature-name}/tasks.md`
+  </Step>
+</Steps>
+
+## Why Three Phases?
+
+This separation ensures each aspect of development gets proper attention:
+
+<CardGroup cols={3}>
+  <Card title="Clarity First" icon="magnifying-glass">
+    Requirements phase eliminates ambiguity before technical decisions are made
+  </Card>
+  <Card title="Design Quality" icon="drafting-compass">
+    Technical design phase explores architecture without rushing to code
+  </Card>
+  <Card title="Execution Plan" icon="list-check">
+    Task phase creates clear, dependency-aware implementation steps
+  </Card>
+</CardGroup>
+
+## Phase Boundaries
+
+Each phase has strict boundaries to prevent overlap and maintain focus:
+
+<AccordionGroup>
+  <Accordion title="Requirements Phase Boundaries">
+    **Allowed**:
+    - Product requirements and user stories
+    - Acceptance criteria (EARS format)
+    - Constraints and dependencies
+    - Scope boundaries (in-scope vs out-of-scope)
+    
+    **Forbidden**:
+    - System architecture decisions
+    - Technical implementation details
+    - Task breakdowns or coding checklists
+  </Accordion>
+  
+  <Accordion title="Plan Phase Boundaries">
+    **Allowed**:
+    - System architecture and component design
+    - Technical decisions and tradeoffs
+    - Data models and interface contracts
+    - Implementation sequencing strategy
+    
+    **Forbidden**:
+    - Requirement redefinition (must loop back to Phase 1)
+    - Executable coding task checklists
+  </Accordion>
+  
+  <Accordion title="Task Phase Boundaries">
+    **Allowed**:
+    - Concrete coding tasks with checkboxes
+    - Task dependencies and parallelization
+    - File/component modification lists
+    - Verification criteria per task
+    
+    **Forbidden**:
+    - New requirement scope (must loop back to Phase 1)
+    - New architecture decisions (must loop back to Phase 2)
+    - Product code implementation
+  </Accordion>
+</AccordionGroup>
+
+## Traceability System
+
+Each phase produces identifiers that trace through the workflow:
+
+```markdown
+# Requirements Phase
+REQ-1: User must be able to export data in CSV format
+REQ-2: System shall validate data before export
+
+# Plan Phase  
+DES-1: CSV export service (maps to REQ-1)
+DES-2.1: Input validation layer (maps to REQ-2)
+DES-2.2: Error handling strategy (maps to REQ-2)
+
+# Task Phase
+- [ ] 1.1 Implement CSV export service
+  - Requirements: REQ-1
+  - Design: DES-1
+```
+
+This traceability ensures:
+- Every technical decision maps to a requirement
+- Every task implements a design component
+- Nothing is built without clear justification
+
+<Note>
+  **Iterative, Not Waterfall**: While phases are sequential, each phase is internally iterative. Agents cycle through Discovery → Alignment → Drafting → Refinement until the user approves.
+</Note>
+
+## Golden Rules
+
+All three agents follow these principles from `AGENTS.md`:
+
+1. **Make small, correct, reviewable changes** — Prefer the simplest solution that fits existing patterns
+2. **Keep diffs minimal** — Don't refactor unrelated code
+3. **Prefer existing repo patterns** over general best practices
+4. **Don't add dependencies** unless clearly necessary (explain why)
+5. **Use skills** — Leverage project-specific skills in `.github/skills` for best practices
+
+## When to Use This Workflow
+
+Use the 3-phase workflow for:
+
+- **New features** requiring cross-cutting changes
+- **Complex refactors** with unclear scope
+- **Ambiguous requests** needing clarification
+- **Collaborative projects** where documentation matters
+
+For simple, well-defined changes, you may skip directly to implementation.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Learn the Workflow" icon="route" href="/agents/workflow">
+    See how to use the 3-phase workflow in practice
+  </Card>
+  <Card title="Requirements Phase" icon="clipboard-list" href="/agents/requirements">
+    Deep dive into gathering and documenting requirements
+  </Card>
+</CardGroup>

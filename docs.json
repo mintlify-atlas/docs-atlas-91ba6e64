@@ -1,122 +1,118 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "GitHub Copilot Agent Toolkit",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#6366F1",
+    "light": "#6366F1",
+    "dark": "#6366F1"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/thivy/agent-toolkit-ts"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/thivy/agent-toolkit-ts"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Get Started",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Introduction",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
-            ]
-          },
-          {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "architecture"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Agent Workflow",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "agents/overview",
+              "agents/workflow"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Phases",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "agents/requirements",
+              "agents/plan",
+              "agents/task"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Skills",
+        "groups": [
+          {
+            "group": "Core Skills",
+            "pages": [
+              "skills/overview"
+            ]
+          },
+          {
+            "group": "React & Next.js",
+            "pages": [
+              "skills/react-best-practices",
+              "skills/next-best-practices",
+              "skills/composition-patterns"
+            ]
+          },
+          {
+            "group": "UI & State",
+            "pages": [
+              "skills/ui-components",
+              "skills/zustand"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "skills/web-conventions",
+              "skills/playwright"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Web App",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "web/setup",
+              "web/structure"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "web/components",
+              "web/features",
+              "web/state-management"
+            ]
+          },
+          {
+            "group": "Quality",
+            "pages": [
+              "web/testing",
+              "web/linting"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

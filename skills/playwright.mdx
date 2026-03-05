@@ -1,0 +1,444 @@
+---
+title: Playwright CLI
+description: Browser automation for testing, form filling, screenshots, and data extraction
+---
+
+The Playwright CLI skill provides browser automation capabilities for web testing, form filling, screenshots, and data extraction. Automate browser interactions with a simple command-line interface.
+
+## Overview
+
+This skill covers:
+
+- **Core workflow** - Navigate, interact, and snapshot pages
+- **Form automation** - Fill inputs, click buttons, submit forms
+- **Testing** - Verify functionality and capture states
+- **Data extraction** - Extract information from web pages
+- **Screenshots & PDFs** - Capture page content
+
+## Quick Start
+
+<CodeGroup>
+```bash Install
+playwright-cli install --skills
+playwright-cli install-browser
+```
+
+```bash Basic Workflow
+# 1. Navigate to page
+playwright-cli open https://playwright.dev
+
+# 2. Interact using refs from snapshot
+playwright-cli click e15
+playwright-cli type "page.click"
+playwright-cli press Enter
+
+# 3. Snapshot after changes
+playwright-cli snapshot
+```
+</CodeGroup>
+
+## Core Commands
+
+### Navigation
+
+<Tabs>
+  <Tab title="Open URL">
+    ```bash
+    playwright-cli open https://example.com
+    ```
+    Opens the specified URL in the browser.
+  </Tab>
+  
+  <Tab title="Navigation">
+    ```bash
+    playwright-cli go-back
+    playwright-cli go-forward
+    playwright-cli reload
+    ```
+    Navigate browser history and reload pages.
+  </Tab>
+  
+  <Tab title="Tabs">
+    ```bash
+    playwright-cli tab-list
+    playwright-cli tab-new https://example.com
+    playwright-cli tab-select 0
+    playwright-cli tab-close
+    ```
+    Manage multiple browser tabs.
+  </Tab>
+</Tabs>
+
+### Interaction
+
+<Tabs>
+  <Tab title="Click & Type">
+    ```bash
+    # Click element by ref
+    playwright-cli click e3
+    
+    # Double click
+    playwright-cli dblclick e7
+    
+    # Type text
+    playwright-cli type "search query"
+    
+    # Fill input field
+    playwright-cli fill e5 "user@example.com"
+    ```
+  </Tab>
+  
+  <Tab title="Forms">
+    ```bash
+    # Check/uncheck checkbox
+    playwright-cli check e12
+    playwright-cli uncheck e12
+    
+    # Select dropdown option
+    playwright-cli select e9 "option-value"
+    
+    # Upload file
+    playwright-cli upload ./document.pdf
+    ```
+  </Tab>
+  
+  <Tab title="Mouse & Keyboard">
+    ```bash
+    # Mouse actions
+    playwright-cli hover e4
+    playwright-cli drag e2 e8
+    playwright-cli mousemove 150 300
+    
+    # Keyboard actions
+    playwright-cli press Enter
+    playwright-cli press ArrowDown
+    playwright-cli keydown Shift
+    playwright-cli keyup Shift
+    ```
+  </Tab>
+</Tabs>
+
+### Snapshot & Extract
+
+<CodeGroup>
+```bash Snapshot
+# Snapshot current page
+playwright-cli snapshot
+
+# Save snapshot to file
+playwright-cli snapshot --filename=after-click.yaml
+```
+
+```bash JavaScript Evaluation
+# Execute JavaScript
+playwright-cli eval "document.title"
+
+# Evaluate on element
+playwright-cli eval "el => el.textContent" e5
+```
+
+```bash Run Playwright Code
+# Run async Playwright code
+playwright-cli run-code "async page => await page.context().grantPermissions(['geolocation'])"
+```
+</CodeGroup>
+
+### Capture Content
+
+<Tabs>
+  <Tab title="Screenshots">
+    ```bash
+    # Full page screenshot
+    playwright-cli screenshot
+    
+    # Specific element
+    playwright-cli screenshot e5
+    
+    # Save to file
+    playwright-cli screenshot --filename=page.png
+    ```
+  </Tab>
+  
+  <Tab title="PDFs">
+    ```bash
+    playwright-cli pdf --filename=page.pdf
+    ```
+  </Tab>
+  
+  <Tab title="Video Recording">
+    ```bash
+    # Start recording
+    playwright-cli video-start
+    
+    # Stop and save
+    playwright-cli video-stop video.webm
+    ```
+  </Tab>
+</Tabs>
+
+## Example: Form Submission
+
+<Steps>
+  <Step title="Navigate to Form">
+    ```bash
+    playwright-cli open https://example.com/form
+    playwright-cli snapshot
+    ```
+  </Step>
+  
+  <Step title="Fill Form Fields">
+    ```bash
+    # From snapshot, find element refs
+    playwright-cli fill e1 "user@example.com"
+    playwright-cli fill e2 "password123"
+    playwright-cli check e3  # Accept terms
+    ```
+  </Step>
+  
+  <Step title="Submit & Verify">
+    ```bash
+    playwright-cli click e4  # Submit button
+    playwright-cli snapshot
+    playwright-cli screenshot --filename=after-submit.png
+    ```
+  </Step>
+</Steps>
+
+## Example: Multi-Tab Workflow
+
+```bash
+# Open first page
+playwright-cli open https://example.com
+
+# Open new tab
+playwright-cli tab-new https://example.com/other
+
+# List tabs
+playwright-cli tab-list
+
+# Switch back to first tab
+playwright-cli tab-select 0
+
+# Snapshot
+playwright-cli snapshot
+
+# Close current tab
+playwright-cli tab-close
+```
+
+## Storage Management
+
+### Cookies
+
+<CodeGroup>
+```bash List & Get
+playwright-cli cookie-list
+playwright-cli cookie-list --domain=example.com
+playwright-cli cookie-get session_id
+```
+
+```bash Set & Delete
+playwright-cli cookie-set session_id abc123
+playwright-cli cookie-set session_id abc123 --domain=example.com --httpOnly --secure
+playwright-cli cookie-delete session_id
+playwright-cli cookie-clear
+```
+</CodeGroup>
+
+### Local & Session Storage
+
+<Tabs>
+  <Tab title="LocalStorage">
+    ```bash
+    playwright-cli localstorage-list
+    playwright-cli localstorage-get theme
+    playwright-cli localstorage-set theme dark
+    playwright-cli localstorage-delete theme
+    playwright-cli localstorage-clear
+    ```
+  </Tab>
+  
+  <Tab title="SessionStorage">
+    ```bash
+    playwright-cli sessionstorage-list
+    playwright-cli sessionstorage-get step
+    playwright-cli sessionstorage-set step 3
+    playwright-cli sessionstorage-delete step
+    playwright-cli sessionstorage-clear
+    ```
+  </Tab>
+</Tabs>
+
+### State Persistence
+
+<CodeGroup>
+```bash Save State
+# Save cookies, localStorage, sessionStorage
+playwright-cli state-save
+playwright-cli state-save auth.json
+```
+
+```bash Load State
+# Restore saved state
+playwright-cli state-load auth.json
+```
+</CodeGroup>
+
+## Network Mocking
+
+<CodeGroup>
+```bash Block Resources
+# Block images
+playwright-cli route "**/*.jpg" --status=404
+
+# Mock API response
+playwright-cli route "https://api.example.com/**" --body='{"mock": true}'
+```
+
+```bash Manage Routes
+# List active routes
+playwright-cli route-list
+
+# Remove specific route
+playwright-cli unroute "**/*.jpg"
+
+# Remove all routes
+playwright-cli unroute
+```
+</CodeGroup>
+
+## DevTools & Debugging
+
+<Tabs>
+  <Tab title="Console Logs">
+    ```bash
+    # Show all console messages
+    playwright-cli console
+    
+    # Show only warnings
+    playwright-cli console warning
+    ```
+  </Tab>
+  
+  <Tab title="Network Activity">
+    ```bash
+    # Show network requests
+    playwright-cli network
+    ```
+  </Tab>
+  
+  <Tab title="Tracing">
+    ```bash
+    # Start tracing
+    playwright-cli tracing-start
+    
+    # Perform actions...
+    playwright-cli click e5
+    playwright-cli fill e7 "test"
+    
+    # Stop and save trace
+    playwright-cli tracing-stop
+    ```
+  </Tab>
+</Tabs>
+
+## Browser Configuration
+
+<CodeGroup>
+```bash Browser Selection
+# Open with specific browser
+playwright-cli open --browser=chrome https://example.com
+playwright-cli open --browser=firefox https://example.com
+playwright-cli open --browser=webkit https://example.com
+playwright-cli open --browser=msedge https://example.com
+```
+
+```bash Session Configuration
+# Create config file
+playwright-cli config --config my-config.json
+playwright-cli config --headed --in-memory --browser=firefox
+
+# Start with config
+playwright-cli open --config=my-config.json
+```
+
+```bash Named Sessions
+# Use named session
+playwright-cli --session=mysession open example.com
+playwright-cli --session=mysession click e6
+
+# Manage sessions
+playwright-cli session-list
+playwright-cli session-stop mysession
+playwright-cli session-restart mysession
+```
+</CodeGroup>
+
+## Dialogs
+
+```bash
+# Accept dialog
+playwright-cli dialog-accept
+
+# Accept with text
+playwright-cli dialog-accept "confirmation text"
+
+# Dismiss dialog
+playwright-cli dialog-dismiss
+```
+
+## When to Use This Skill
+
+Load this skill when:
+
+- Testing web applications
+- Filling forms automatically
+- Taking screenshots for documentation
+- Extracting data from web pages
+- Debugging browser interactions
+- Automating repetitive web tasks
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Snapshot After Significant Changes">
+    Always snapshot after navigation or major interactions to get updated element references.
+  </Accordion>
+  
+  <Accordion title="Use Named Sessions for Isolation">
+    Use named sessions to run multiple browser instances simultaneously without conflicts.
+  </Accordion>
+  
+  <Accordion title="Save State for Authentication">
+    Use `state-save` after logging in to reuse authentication across sessions.
+  </Accordion>
+  
+  <Accordion title="Enable Tracing for Debugging">
+    Start tracing before reproducing issues to capture detailed execution traces.
+  </Accordion>
+</AccordionGroup>
+
+## Skill Structure
+
+```
+.github/skills/playwright-cli/
+├── SKILL.md                      # Quick reference
+└── references/
+    ├── request-mocking.md       # Network interception
+    ├── running-code.md          # Execute Playwright code
+    ├── session-management.md    # Multi-session patterns
+    ├── storage-state.md         # Cookies & localStorage
+    ├── test-generation.md       # Generate tests
+    ├── tracing.md              # Debug traces
+    └── video-recording.md       # Record sessions
+```
+
+## References
+
+- [Playwright Documentation](https://playwright.dev)
+- [Playwright API Reference](https://playwright.dev/docs/api/class-playwright)
+- [Browser Automation Patterns](https://playwright.dev/docs/library)
+
+<Tip>
+  Use `playwright-cli snapshot` frequently to get updated element references. Element refs (like `e5`) change after page updates.
+</Tip>

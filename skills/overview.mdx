@@ -1,0 +1,183 @@
+---
+title: Skills Overview
+description: Understanding the GitHub Copilot Agent Toolkit skills system for domain-specific AI assistance
+---
+
+The GitHub Copilot Agent Toolkit includes a **skills system** that provides specialized, domain-specific instructions and workflows for AI agents. Skills bundle best practices, patterns, and reference materials to ensure consistent, high-quality code generation.
+
+## What Are Skills?
+
+Skills are modular instruction sets that agents can load when working on specific tasks. Each skill contains:
+
+- **Domain expertise** - Best practices and patterns for specific technologies
+- **Bundled resources** - Templates, references, and examples
+- **Automated workflows** - Step-by-step instructions for common tasks
+- **Quality guidelines** - Checklists and validation rules
+
+## Available Skills
+
+The toolkit includes seven production-ready skills:
+
+<CardGroup cols={2}>
+  <Card title="React Best Practices" icon="react" href="/skills/react-best-practices">
+    57 performance optimization rules across 8 categories for React and Next.js
+  </Card>
+  
+  <Card title="Next.js Best Practices" icon="n" href="/skills/next-best-practices">
+    File conventions, RSC patterns, data fetching, and Next.js-specific optimizations
+  </Card>
+  
+  <Card title="Composition Patterns" icon="layer-group" href="/skills/composition-patterns">
+    React composition patterns for building flexible, maintainable component APIs
+  </Card>
+  
+  <Card title="UI Components" icon="palette" href="/skills/ui-components">
+    Best practices for shadcn/ui, Tailwind CSS, and component architecture
+  </Card>
+  
+  <Card title="Zustand State Management" icon="database" href="/skills/zustand">
+    Client-side state management with the decoupled actions pattern
+  </Card>
+  
+  <Card title="Web Project Conventions" icon="folder-tree" href="/skills/web-conventions">
+    Project structure, naming conventions, and import patterns for Next.js apps
+  </Card>
+  
+  <Card title="Playwright CLI" icon="browser" href="/skills/playwright">
+    Browser automation for testing, form filling, screenshots, and data extraction
+  </Card>
+</CardGroup>
+
+## How Skills Work
+
+Skills follow a standardized structure:
+
+```
+.github/skills/<skill-name>/
+├── SKILL.md           # Metadata and quick reference
+├── AGENTS.md          # Full documentation for AI agents
+├── rules/             # Individual rule files (optional)
+├── references/        # Reference documentation
+└── assets/            # Templates and examples
+```
+
+### Skill Metadata
+
+Each skill includes metadata in `SKILL.md`:
+
+```yaml
+---
+name: skill-identifier
+description: When to use this skill and what it provides
+license: MIT
+metadata:
+  author: vercel
+  version: "1.0.0"
+---
+```
+
+### Rule Organization
+
+Skills organize guidance into prioritized categories:
+
+| Priority | Impact | When to Apply |
+|----------|--------|---------------|
+| CRITICAL | High user impact | Always enforce these rules |
+| HIGH | Significant improvement | Apply in most cases |
+| MEDIUM | Measurable benefit | Apply when practical |
+| LOW | Incremental gain | Apply in optimization passes |
+
+## Using Skills in Your Project
+
+### Manual Reference
+
+Read skill documentation directly from `.github/skills/` to understand best practices:
+
+```bash
+cat .github/skills/react-best-practices/SKILL.md
+```
+
+### AI Agent Integration
+
+AI agents can load skills dynamically when working on relevant tasks. The toolkit's agent system automatically invokes skills based on:
+
+- **File patterns** - Working with React components loads React best practices
+- **Task context** - Building UI components loads UI component guidelines
+- **Explicit requests** - "Use Zustand for state management" loads the Zustand skill
+
+### Project Configuration
+
+Reference skills in your project's `AGENTS.md`:
+
+```markdown
+## Skills
+
+You have access to skills in `.github/skills` for project-specific patterns:
+
+- React features: `react-best-practices`
+- Next.js features: `next-best-practices`
+- State management: `zustand`
+- UI components: `ui-components`
+```
+
+## Skill Benefits
+
+<AccordionGroup>
+  <Accordion title="Consistency">
+    Skills ensure all team members and AI agents follow the same patterns and best practices.
+  </Accordion>
+  
+  <Accordion title="Quality">
+    Codified expertise prevents common mistakes and anti-patterns before they reach code review.
+  </Accordion>
+  
+  <Accordion title="Onboarding">
+    New developers can reference skills to understand project conventions and patterns.
+  </Accordion>
+  
+  <Accordion title="AI Optimization">
+    Skills are optimized for AI consumption with clear examples, priorities, and decision trees.
+  </Accordion>
+</AccordionGroup>
+
+## Creating Custom Skills
+
+You can create custom skills for your project:
+
+1. **Create skill directory**: `.github/skills/my-skill/`
+2. **Add SKILL.md**: Include metadata and quick reference
+3. **Add AGENTS.md**: Write detailed instructions for AI agents
+4. **Add examples**: Include code samples and templates
+5. **Reference in AGENTS.md**: Add to your project's skill list
+
+<Tip>
+  Skills work best when they're focused on a single domain with clear, actionable guidance.
+</Tip>
+
+## Best Practices
+
+### For Skill Authors
+
+- **Be specific** - Provide concrete examples, not abstract principles
+- **Show don't tell** - Include incorrect and correct code samples
+- **Prioritize** - Mark rules by impact (CRITICAL/HIGH/MEDIUM/LOW)
+- **Test** - Verify skills produce correct results when used by AI agents
+
+### For Skill Users
+
+- **Load relevant skills** - Only load skills needed for the current task
+- **Follow priorities** - Apply CRITICAL and HIGH rules consistently
+- **Adapt** - Skills are guidelines, not rigid requirements
+- **Contribute** - Improve skills as you discover new patterns
+
+## Next Steps
+
+Explore individual skills to learn specific patterns:
+
+- [React Best Practices](/skills/react-best-practices) - Performance optimization
+- [Next.js Best Practices](/skills/next-best-practices) - Framework conventions
+- [Composition Patterns](/skills/composition-patterns) - Component architecture
+- [UI Components](/skills/ui-components) - Design system integration
+- [Zustand](/skills/zustand) - State management
+- [Web Conventions](/skills/web-conventions) - Project structure
+- [Playwright CLI](/skills/playwright) - Browser automation

@@ -1,0 +1,360 @@
+---
+title: React Best Practices
+description: Comprehensive performance optimization guide with 57 rules for React and Next.js applications
+---
+
+The React Best Practices skill provides comprehensive performance optimization guidelines from Vercel Engineering, containing **57 rules across 8 categories** prioritized by impact.
+
+## Overview
+
+This skill guides automated refactoring and code generation with proven patterns for:
+
+- Eliminating request waterfalls
+- Optimizing bundle size
+- Improving server-side performance
+- Reducing client-side overhead
+- Minimizing unnecessary re-renders
+
+<Note>
+  Rules are prioritized from CRITICAL (high user impact) to LOW (incremental gains) to guide optimization efforts.
+</Note>
+
+## Rule Categories
+
+### 1. Eliminating Waterfalls (CRITICAL)
+
+Waterfalls are the #1 performance killer. Each sequential await adds full network latency.
+
+<CodeGroup>
+```typescript Incorrect
+async function handleRequest(userId: string) {
+  const userData = await fetchUserData(userId)
+  const config = await fetchConfig()
+  const profile = await fetchProfile(userData.id)
+  return { userData, config, profile }
+}
+// 3 sequential requests = 3x latency
+```
+
+```typescript Correct
+import { all } from 'better-all'
+
+async function handleRequest(userId: string) {
+  const { user, config, profile } = await all({
+    async user() { return fetchUser() },
+    async config() { return fetchConfig() },
+    async profile() {
+      return fetchProfile((await this.$.user).id)
+    }
+  })
+  return { user, config, profile }
+}
+// config and profile run in parallel
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `async-defer-await` - Move await into branches where actually used
+- `async-parallel` - Use Promise.all() for independent operations
+- `async-dependencies` - Use better-all for partial dependencies
+- `async-suspense-boundaries` - Use Suspense to stream content
+
+### 2. Bundle Size Optimization (CRITICAL)
+
+Reducing initial bundle size improves Time to Interactive and Largest Contentful Paint.
+
+<CodeGroup>
+```tsx Incorrect
+import { Check, X, Menu } from 'lucide-react'
+// Loads 1,583 modules, takes ~2.8s extra in dev
+// Runtime cost: 200-800ms on every cold start
+```
+
+```tsx Correct
+import Check from 'lucide-react/dist/esm/icons/check'
+import X from 'lucide-react/dist/esm/icons/x'
+import Menu from 'lucide-react/dist/esm/icons/menu'
+// Loads only 3 modules (~2KB vs ~1MB)
+```
+
+```js Alternative: Next.js 13.5+
+// next.config.js
+module.exports = {
+  experimental: {
+    optimizePackageImports: ['lucide-react', '@mui/material']
+  }
+}
+
+// Then keep ergonomic imports:
+import { Check, X, Menu } from 'lucide-react'
+// Automatically transformed at build time
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `bundle-barrel-imports` - Import directly, avoid barrel files
+- `bundle-dynamic-imports` - Use next/dynamic for heavy components
+- `bundle-defer-third-party` - Load analytics/logging after hydration
+- `bundle-conditional` - Load modules only when feature is activated
+
+### 3. Server-Side Performance (HIGH)
+
+Optimizing server-side rendering eliminates server-side waterfalls and reduces response times.
+
+<CodeGroup>
+```typescript Incorrect: No Authentication
+'use server'
+
+export async function deleteUser(userId: string) {
+  // Anyone can call this! No auth check
+  await db.user.delete({ where: { id: userId } })
+  return { success: true }
+}
+```
+
+```typescript Correct: Always Authenticate
+'use server'
+
+import { verifySession } from '@/lib/auth'
+import { unauthorized } from '@/lib/errors'
+
+export async function deleteUser(userId: string) {
+  // Always check auth inside the action
+  const session = await verifySession()
+  
+  if (!session) {
+    throw unauthorized('Must be logged in')
+  }
+  
+  // Check authorization too
+  if (session.user.role !== 'admin' && session.user.id !== userId) {
+    throw unauthorized('Cannot delete other users')
+  }
+  
+  await db.user.delete({ where: { id: userId } })
+  return { success: true }
+}
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `server-auth-actions` - Authenticate server actions like API routes
+- `server-cache-react` - Use React.cache() for per-request deduplication
+- `server-cache-lru` - Use LRU cache for cross-request caching
+- `server-parallel-fetching` - Restructure components to parallelize fetches
+
+### 4. Client-Side Data Fetching (MEDIUM-HIGH)
+
+<CodeGroup>
+```tsx Incorrect: No Deduplication
+function UserList() {
+  const [users, setUsers] = useState([])
+  useEffect(() => {
+    fetch('/api/users')
+      .then(r => r.json())
+      .then(setUsers)
+  }, [])
+}
+// Each instance fetches independently
+```
+
+```tsx Correct: Automatic Deduplication
+import useSWR from 'swr'
+
+function UserList() {
+  const { data: users } = useSWR('/api/users', fetcher)
+}
+// Multiple instances share one request
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `client-swr-dedup` - Use SWR for automatic request deduplication
+- `client-event-listeners` - Deduplicate global event listeners
+- `client-passive-event-listeners` - Use passive listeners for scroll
+
+### 5. Re-render Optimization (MEDIUM)
+
+<CodeGroup>
+```tsx Incorrect: Redundant State
+function Form() {
+  const [firstName, setFirstName] = useState('First')
+  const [lastName, setLastName] = useState('Last')
+  const [fullName, setFullName] = useState('')
+
+  useEffect(() => {
+    setFullName(firstName + ' ' + lastName)
+  }, [firstName, lastName])
+
+  return <p>{fullName}</p>
+}
+```
+
+```tsx Correct: Derived During Render
+function Form() {
+  const [firstName, setFirstName] = useState('First')
+  const [lastName, setLastName] = useState('Last')
+  const fullName = firstName + ' ' + lastName
+
+  return <p>{fullName}</p>
+}
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `rerender-defer-reads` - Don't subscribe to state only used in callbacks
+- `rerender-memo` - Extract expensive work into memoized components
+- `rerender-functional-setstate` - Use functional setState for stable callbacks
+- `rerender-derived-state-no-effect` - Derive state during render, not effects
+
+### 6. Rendering Performance (MEDIUM)
+
+<CodeGroup>
+```tsx Incorrect: Animating SVG Directly
+function LoadingSpinner() {
+  return (
+    <svg className="animate-spin" width="24" height="24">
+      <circle cx="12" cy="12" r="10" />
+    </svg>
+  )
+}
+// No hardware acceleration
+```
+
+```tsx Correct: Animate Wrapper
+function LoadingSpinner() {
+  return (
+    <div className="animate-spin">
+      <svg width="24" height="24">
+        <circle cx="12" cy="12" r="10" />
+      </svg>
+    </div>
+  )
+}
+// Hardware accelerated
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `rendering-animate-svg-wrapper` - Animate div wrapper, not SVG element
+- `rendering-content-visibility` - Use content-visibility for long lists
+- `rendering-hoist-jsx` - Extract static JSX outside components
+
+### 7. JavaScript Performance (LOW-MEDIUM)
+
+<CodeGroup>
+```typescript Incorrect: O(n) Lookups
+function processOrders(orders: Order[], users: User[]) {
+  return orders.map(order => ({
+    ...order,
+    user: users.find(u => u.id === order.userId)
+  }))
+}
+// For 1000 orders × 1000 users: 1M operations
+```
+
+```typescript Correct: O(1) Lookups
+function processOrders(orders: Order[], users: User[]) {
+  const userById = new Map(users.map(u => [u.id, u]))
+
+  return orders.map(order => ({
+    ...order,
+    user: userById.get(order.userId)
+  }))
+}
+// For 1000 orders × 1000 users: 2K operations
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `js-index-maps` - Build Map for repeated lookups
+- `js-set-map-lookups` - Use Set/Map for O(1) lookups
+- `js-tosorted-immutable` - Use toSorted() for immutability
+
+### 8. Advanced Patterns (LOW)
+
+<CodeGroup>
+```tsx Incorrect: Re-runs on Remount
+function Comp() {
+  useEffect(() => {
+    loadFromStorage()
+    checkAuthToken()
+  }, [])
+}
+// Runs twice in dev, re-runs on remount
+```
+
+```tsx Correct: Once Per App Load
+let didInit = false
+
+function Comp() {
+  useEffect(() => {
+    if (didInit) return
+    didInit = true
+    loadFromStorage()
+    checkAuthToken()
+  }, [])
+}
+```
+</CodeGroup>
+
+**Key Rules:**
+
+- `advanced-init-once` - Initialize app once per app load
+- `advanced-event-handler-refs` - Store event handlers in refs
+- `advanced-use-latest` - useLatest for stable callback refs
+
+## When to Apply
+
+Load this skill when:
+
+- Writing new React components or Next.js pages
+- Implementing data fetching (client or server-side)
+- Reviewing code for performance issues
+- Refactoring existing React/Next.js code
+- Optimizing bundle size or load times
+
+## Impact Metrics
+
+Rules are prioritized by measured impact:
+
+| Category | Example Improvement |
+|----------|--------------------|
+| Eliminating Waterfalls | 2-10× faster page loads |
+| Bundle Optimization | 15-70% faster dev boot, 28% faster builds |
+| Server Performance | 40% faster cold starts |
+| Re-render Optimization | 50-90% fewer renders |
+
+## Skill Structure
+
+```
+.github/skills/react-best-practices/
+├── SKILL.md           # Quick reference (this page)
+├── AGENTS.md          # Full documentation with all 57 rules
+└── rules/             # Individual rule files
+    ├── async-parallel.md
+    ├── bundle-barrel-imports.md
+    ├── server-auth-actions.md
+    └── ...
+```
+
+## References
+
+Full documentation: `.github/skills/react-best-practices/AGENTS.md`
+
+External resources:
+- [React Documentation](https://react.dev)
+- [Next.js Documentation](https://nextjs.org)
+- [Vercel Engineering Blog](https://vercel.com/blog)
+- [SWR Documentation](https://swr.vercel.app)
+
+<Tip>
+  Start with CRITICAL and HIGH priority rules for maximum impact, then apply MEDIUM and LOW rules during optimization passes.
+</Tip>
