@@ -1,0 +1,127 @@
+{
+  "projectType": "framework",
+  "projectName": "GitHub Copilot Agent Toolkit",
+  "projectDescription": "Opinionated framework for building Next.js applications with GitHub Copilot agents, reusable skills, and structured workflows.",
+  "theme": "aspen",
+  "primaryColor": "#6366F1",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Get Started",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Agent Workflow",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "agents/overview",
+              "agents/workflow"
+            ]
+          },
+          {
+            "group": "Phases",
+            "pages": [
+              "agents/requirements",
+              "agents/plan",
+              "agents/task"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Skills",
+        "groups": [
+          {
+            "group": "Core Skills",
+            "pages": [
+              "skills/overview"
+            ]
+          },
+          {
+            "group": "React & Next.js",
+            "pages": [
+              "skills/react-best-practices",
+              "skills/next-best-practices",
+              "skills/composition-patterns"
+            ]
+          },
+          {
+            "group": "UI & State",
+            "pages": [
+              "skills/ui-components",
+              "skills/zustand"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "skills/web-conventions",
+              "skills/playwright"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Web App",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "web/setup",
+              "web/structure"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "web/components",
+              "web/features",
+              "web/state-management"
+            ]
+          },
+          {
+            "group": "Quality",
+            "pages": [
+              "web/testing",
+              "web/linting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "3-phase agent workflow (Requirements → Plan → Task)",
+    "Reusable GitHub Copilot skills for React, Next.js, Zustand, and shadcn/ui",
+    "Spec-driven development with clear phase boundaries",
+    "Demo Next.js App Router application with best practices",
+    "Decoupled actions pattern for Zustand state management",
+    "Component composition patterns with shadcn/ui primitives",
+    "Automated linting and formatting with oxlint/oxfmt"
+  ],
+  "publicApiSurface": [
+    "Requirements Agent (.github/agents/requirements.agent.md)",
+    "Plan Agent (.github/agents/plan.agent.md)",
+    "Task Agent (.github/agents/task.agent.md)",
+    "React Best Practices Skill (.github/skills/react-best-practices/)",
+    "Next.js Best Practices Skill (.github/skills/next-best-practices/)",
+    "Zustand Skill (.github/skills/zustand/)",
+    "UI Components Skill (.github/skills/ui-components/)",
+    "Vercel Composition Patterns Skill (.github/skills/vercel-composition-patterns/)",
+    "Web Project Conventions Skill (.github/skills/web-project-conventions/)",
+    "Playwright CLI Skill (.github/skills/playwright-cli/)"
+  ]
+}
