@@ -50,15 +50,21 @@ The toolkit includes seven production-ready skills:
 
 ## How Skills Work
 
-Skills follow a standardized structure:
+Each skill is organized in `.github/skills/<skill-name>/` with a `SKILL.md` file containing metadata and core documentation.
+
+<Note>
+**Skill structure varies by skill.** Some skills use `rules/` directories with granular rule files (react-best-practices, vercel-composition-patterns), some use individual markdown files for topics (next-best-practices), and others include `references/` for additional docs (playwright-cli, ui-components) or `assets/` for templates (zustand).
+</Note>
+
+Common structure patterns:
 
 ```
 .github/skills/<skill-name>/
-├── SKILL.md           # Metadata and quick reference
-├── AGENTS.md          # Full documentation for AI agents
-├── rules/             # Individual rule files (optional)
-├── references/        # Reference documentation
-└── assets/            # Templates and examples
+├── SKILL.md           # Required: Metadata and core documentation
+├── AGENTS.md          # Optional: Extended guidance for AI agents
+├── rules/             # Optional: Individual rule files
+├── references/        # Optional: Reference documentation
+└── assets/            # Optional: Templates and examples
 ```
 
 ### Skill Metadata

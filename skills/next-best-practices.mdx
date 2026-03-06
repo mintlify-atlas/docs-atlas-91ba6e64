@@ -12,12 +12,10 @@ This skill covers:
 - **File Conventions** - Project structure and special files
 - **RSC Boundaries** - Server/client component patterns
 - **Data Patterns** - Server Components vs Server Actions vs Route Handlers
-- **Async APIs** - Next.js 15+ breaking changes
-- **Metadata & Images** - SEO and asset optimization
-- **Error Handling** - Error boundaries and redirects
+- **Async APIs** - Next.js 15/16 async request APIs
 
 <Warning>
-  This skill includes Next.js 15+ specific guidance. Check version-specific sections for compatibility.
+  This skill includes Next.js 15/16 specific guidance, including async request APIs (`cookies()`, `headers()`, `params`). The demo app uses Next.js 16.1.6.
 </Warning>
 
 ## File Conventions
@@ -348,9 +346,9 @@ function ClientComponent({ data }: Props) {
 ```
 </CodeGroup>
 
-## Async APIs (Next.js 15+)
+## Async APIs (Next.js 15/16)
 
-Next.js 15 made several APIs async for performance reasons.
+Next.js 15 and 16 use async APIs for request-specific data for performance reasons.
 
 <Tabs>
   <Tab title="params">
@@ -361,7 +359,7 @@ Next.js 15 made several APIs async for performance reasons.
     }
     ```
     
-    ```tsx After (Next.js 15+)
+    ```tsx After (Next.js 15/16)
     export default async function Page({ params }: Props) {
       const { id } = await params
       return <div>{id}</div>
@@ -377,7 +375,7 @@ Next.js 15 made several APIs async for performance reasons.
     }
     ```
     
-    ```tsx After (Next.js 15+)
+    ```tsx After (Next.js 15/16)
     export default async function Page({ searchParams }: Props) {
       const { query } = await searchParams
       return <div>{query}</div>
@@ -395,7 +393,7 @@ Next.js 15 made several APIs async for performance reasons.
     }
     ```
     
-    ```tsx After (Next.js 15+)
+    ```tsx After (Next.js 15/16)
     import { cookies, headers } from 'next/headers'
     
     export default async function Component() {
@@ -546,7 +544,7 @@ export default function RootLayout({ children }) {
   </Tab>
   
   <Tab title="Auth Errors">
-    ```tsx Next.js 15+
+    ```tsx Next.js 15/16
     import { forbidden, unauthorized } from 'next/navigation'
     
     async function AdminPage() {
@@ -585,7 +583,7 @@ Load this skill when:
 ├── file-conventions.md   # Project structure
 ├── data-patterns.md      # Data fetching
 ├── rsc-boundaries.md     # Server/client patterns
-├── async-patterns.md     # Next.js 15+ APIs
+├── async-patterns.md     # Next.js 15/16 async APIs
 ├── error-handling.md     # Error boundaries
 ├── image.md             # Image optimization
 ├── font.md              # Font optimization

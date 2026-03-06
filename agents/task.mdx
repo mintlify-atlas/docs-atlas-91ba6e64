@@ -12,7 +12,19 @@ name: ✅ Task
 description: Transforms approved requirements and design into structured implementation tasks
 argument-hint: Provide approved requirements and design context to produce actionable tasks
 target: vscode
-tools: [search, read, edit, web, execute, agent, vscode/askQuestions]
+disable-model-invocation: true
+tools:
+  [
+    "search",
+    "read",
+    "edit",
+    "web",
+    "execute/getTerminalOutput",
+    "execute/testFailure",
+    "agent",
+    "vscode/askQuestions",
+  ]
+agents: []
 ```
 
 ## Phase Responsibility
